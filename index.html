@@ -7,23 +7,805 @@
 <meta name="description" content="Автономный локальный анализатор JSONL-трасс AI-агентов: события, инструменты, повторы, ошибки и частоты слов, чисел и знаков.">
 <title>Trace Lens — автономный разбор трассы агента</title>
 <script>
-(()=>{try{const saved=localStorage.getItem("trace-lens.theme");document.documentElement.dataset.theme=saved||(matchMedia("(prefers-color-scheme:light)").matches?"light":"dark")}catch{document.documentElement.dataset.theme="dark"}})();
+(() => {
+  try {
+    const saved = localStorage.getItem("trace-lens.theme");
+    const preferredTheme = matchMedia("(prefers-color-scheme:light)").matches ? "light" : "dark";
+    document.documentElement.dataset.theme = saved || preferredTheme;
+  } catch {
+    document.documentElement.dataset.theme = "dark";
+  }
+})();
 </script>
 <style>
-:root{--bg:#0d141b;--panel:#141e28;--panel2:#1b2936;--fg:#e7eef5;--muted:#96a8b9;--line:#304254;--accent:#69dfbd;--accent-bg:#153b34;--blue:#88baff;--red:#ff9292;--yellow:#e8c572;--purple:#c8a8ff;--shadow:0 12px 36px #0003;color-scheme:dark}
-:root[data-theme="light"]{--bg:#f2f5f7;--panel:#fff;--panel2:#edf2f5;--fg:#192a35;--muted:#5c6f7d;--line:#d4dfe5;--accent:#087c64;--accent-bg:#dff3eb;--blue:#286da5;--red:#b83d48;--yellow:#87600c;--purple:#7550a5;--shadow:0 12px 36px #2341;color-scheme:light}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Segoe UI",system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:3px}h1,h2,p{margin-top:0}h1{font-size:clamp(1.8rem,4vw,2.7rem);letter-spacing:-.04em;margin-bottom:.3rem}h2{font-size:1.05rem}code,pre,kbd{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.muted{color:var(--muted)}.small{font-size:.78rem}.wrap{max-width:1240px;margin:auto;padding:0 1.2rem}.top{padding:2rem 0 1.2rem;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}.brand-line{display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap}.top p{margin-bottom:0;color:var(--muted)}.eyebrow{color:var(--accent);font:700 .68rem ui-monospace,monospace;letter-spacing:.16em;margin-bottom:.35rem}.toolbar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.button{border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--fg);padding:.5rem .75rem}.button:hover{border-color:var(--accent)}.button.primary{background:var(--accent);color:var(--bg);border-color:transparent;font-weight:700}.privacy{display:flex;align-items:center;gap:.45rem;color:var(--accent);font-size:.8rem}.privacy:before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--accent)}
-.drop{display:flex;align-items:center;justify-content:center;min-height:80px;padding:.75rem 1rem;border:1px dashed var(--muted);border-radius:12px;background:var(--panel);text-align:center;cursor:pointer;transition:border-color .15s}.drop:hover,.drop.drag{border-color:var(--accent)}.drop strong{display:block;font-size:1.05rem;margin-bottom:.3rem}.drop input{position:absolute;width:1px;height:1px;opacity:0}.status{min-height:1.5rem;margin:.6rem 0;color:var(--muted)}.status.error-text{color:var(--red)}
-.tabs{display:flex;gap:.3rem;border-bottom:1px solid var(--line);margin:1rem 0;overflow:auto}.tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);padding:.65rem 1rem;white-space:nowrap}.tab.active{border-color:var(--accent);color:var(--accent);font-weight:650}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:var(--shadow)}
-.metrics{display:flex;flex-wrap:nowrap;gap:.5rem;overflow-x:auto;padding-bottom:.25rem;margin-bottom:1rem;scrollbar-width:thin}.metric{flex:1 0 0;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:.75rem}.metric span{display:block;color:var(--muted);font-size:.72rem}.metric b{display:block;font-size:1.35rem;margin-top:.2rem;font-variant-numeric:tabular-nums}.metric.bad b{color:var(--red)}
-.table-wrap{width:100%;overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:.5rem .65rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:var(--panel2);color:var(--muted);font-size:.75rem;font-weight:600}td.count,th.count{width:6rem;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td.bar{background:linear-gradient(90deg,var(--accent-bg) var(--bar),transparent 0)}.object{font-family:ui-monospace,monospace;overflow-wrap:anywhere}.forms{display:block;color:var(--muted);font-family:inherit;font-size:.72rem;margin-top:.2rem}.empty{padding:1rem;text-align:center;color:var(--muted)}
-.search-label{display:grid;gap:.3rem}.controls{display:grid;gap:.75rem;margin-bottom:.8rem}.search{width:100%;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg);padding:.6rem .7rem}.filter-grid{display:grid;grid-template-columns:1.2fr .7fr 1fr .65fr;gap:.65rem}.filter-grid label,.freq-grid label{color:var(--muted);font-size:.72rem}select{display:block;width:100%;margin-top:.25rem;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg);padding:.5rem}.control-row{display:flex;justify-content:space-between;align-items:center;gap:.65rem;flex-wrap:wrap}.checks{display:flex;gap:1rem;flex-wrap:wrap;color:var(--muted);font-size:.78rem}.checks input{accent-color:var(--accent)}.line-jump{display:flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.78rem}.line-jump input{width:5.5rem;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg);padding:.45rem}.hint{color:var(--muted);font-size:.7rem;margin:0}kbd{border:1px solid var(--line);border-radius:4px;background:var(--panel2);padding:.05rem .25rem;color:var(--fg)}
-.event-list{display:grid;gap:.45rem}.event{border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}.event.reasoning{border-left-color:var(--purple)}.event.tool{border-left-color:var(--accent)}.event.request{border-left-color:var(--blue)}.event.compaction{border-left-color:var(--yellow)}.event.error,.event.is-error{border-left-color:var(--red)}.event>summary{display:flex;align-items:baseline;gap:.55rem;padding:.55rem .65rem;cursor:pointer;list-style:none}.event>summary::-webkit-details-marker{display:none}.event>summary:before{content:"▸";color:var(--muted)}.event[open]>summary:before{content:"▾"}.event-line{color:var(--muted);font: .7rem ui-monospace,monospace;white-space:nowrap}.badge{display:inline-block;border-radius:99px;background:var(--panel2);color:var(--muted);padding:.1rem .45rem;font-size:.65rem;white-space:nowrap}.is-error .badge{background:var(--accent-bg);color:var(--red)}.event-title{font-weight:650;white-space:nowrap}.event-preview{flex:1;min-width:0;display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;color:var(--muted);font-size:.75rem}.event-time{color:var(--muted);font:.7rem ui-monospace,monospace;white-space:nowrap}.repeat{color:var(--yellow);font-size:.68rem;white-space:nowrap}.event-body{padding:.65rem;border-top:1px solid var(--line)}.event-body pre{max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:.65rem;border-radius:6px;background:var(--panel);font-size:.76rem;margin:.5rem 0 0}.event-body details summary{cursor:pointer;color:var(--muted);font-size:.75rem;margin-top:.6rem}.copy-button{font-size:.72rem}.more{display:block;margin:1rem auto}.event-count{color:var(--muted);font-size:.78rem;margin-bottom:.6rem}
-.freq-grid{display:grid;grid-template-columns:1.2fr 1fr .65fr;gap:.75rem}.freq-options{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.75rem 0}.type-tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin:.75rem 0}.type-tabs .active{background:var(--accent-bg);color:var(--accent);border-color:var(--accent)}.frequency-summary{color:var(--muted);font-size:.8rem;margin:.65rem 0}.frequency-note{color:var(--muted);font-size:.72rem;margin:.8rem 0 0}.footer{color:var(--muted);font-size:.72rem;padding:1.2rem 0 2rem}.footer p{margin-bottom:.35rem}
-@media(max-width:850px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.freq-grid{grid-template-columns:1fr}.top{flex-direction:column}.event-preview{display:none}.event>summary{flex-wrap:wrap}.event-time{margin-left:auto}td.count,th.count{width:4.5rem}}
-@media(max-width:480px){.wrap{padding:0 .7rem}.panel{padding:.7rem}.metrics{gap:.45rem}.metric{padding:.55rem}.filter-grid{grid-template-columns:1fr}.control-row{align-items:stretch;flex-direction:column}.line-jump input{width:100%}.checks{gap:.6rem}.event-title{white-space:normal}.event-line{white-space:normal}td.count,th.count{width:3.8rem;padding:.45rem}.object{font-size:.8rem}}
-.row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.spread{justify-content:space-between}.map-box{overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px}#process-map svg{display:block;width:100%;height:auto;min-width:680px}.map-note{font-size:.72rem;color:var(--muted);margin:.5rem 0}.path{font-family:ui-monospace,monospace;font-size:.76rem}.clickable{cursor:pointer}.clickable:hover{background:var(--accent-bg)}.case-detail{margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem}.timeline{display:grid;gap:.35rem}.timeline-row{display:grid;grid-template-columns:7rem 1fr 5rem;gap:.5rem;padding:.4rem .5rem;border-radius:6px;background:var(--bg);font-size:.78rem}.timeline-row.error-row{border-left:3px solid var(--red)}
-@media(max-width:480px){.timeline-row{grid-template-columns:1fr}}
+:root {
+  --bg: #0d141b;
+  --panel: #141e28;
+  --panel2: #1b2936;
+  --fg: #e7eef5;
+  --muted: #96a8b9;
+  --line: #304254;
+  --accent: #69dfbd;
+  --accent-bg: #153b34;
+  --blue: #88baff;
+  --red: #ff9292;
+  --yellow: #e8c572;
+  --purple: #c8a8ff;
+  --shadow: 0 12px 36px #0003;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f2f5f7;
+  --panel: #fff;
+  --panel2: #edf2f5;
+  --fg: #192a35;
+  --muted: #5c6f7d;
+  --line: #d4dfe5;
+  --accent: #087c64;
+  --accent-bg: #dff3eb;
+  --blue: #286da5;
+  --red: #b83d48;
+  --yellow: #87600c;
+  --purple: #7550a5;
+  --shadow: 0 12px 36px #2341;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+  letter-spacing: -.04em;
+  margin-bottom: .3rem;
+}
+
+h2 {
+  font-size: 1.05rem;
+}
+
+code,
+pre,
+kbd {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: .78rem;
+}
+
+.wrap {
+  max-width: 1240px;
+  margin: auto;
+  padding: 0 1.2rem;
+}
+
+.top {
+  padding: 2rem 0 1.2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.brand-line {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.top p {
+  margin-bottom: 0;
+  color: var(--muted);
+}
+
+.eyebrow {
+  color: var(--accent);
+  font: 700 .68rem ui-monospace, monospace;
+  letter-spacing: .16em;
+  margin-bottom: .35rem;
+}
+
+.toolbar {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--fg);
+  padding: .5rem .75rem;
+}
+
+.button:hover {
+  border-color: var(--accent);
+}
+
+.button.primary {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.privacy {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--accent);
+  font-size: .8rem;
+}
+
+.privacy::before {
+  content: "";
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80px;
+  padding: .75rem 1rem;
+  border: 1px dashed var(--muted);
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s;
+}
+
+.drop:hover,
+.drop.drag {
+  border-color: var(--accent);
+}
+
+.drop strong {
+  display: block;
+  font-size: 1.05rem;
+  margin-bottom: .3rem;
+}
+
+.drop input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.status {
+  min-height: 1.5rem;
+  margin: .6rem 0;
+  color: var(--muted);
+}
+
+.status.error-text {
+  color: var(--red);
+}
+
+.tabs {
+  display: flex;
+  gap: .3rem;
+  border-bottom: 1px solid var(--line);
+  margin: 1rem 0;
+  overflow: auto;
+}
+
+.tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  padding: .65rem 1rem;
+  white-space: nowrap;
+}
+
+.tab.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.metrics {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: .5rem;
+  overflow-x: auto;
+  padding-bottom: .25rem;
+  margin-bottom: 1rem;
+  scrollbar-width: thin;
+}
+
+.metric {
+  flex: 1 0 0;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: .75rem;
+}
+
+.metric span {
+  display: block;
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+.metric b {
+  display: block;
+  font-size: 1.35rem;
+  margin-top: .2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric.bad b {
+  color: var(--red);
+}
+
+.table-wrap {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th,
+td {
+  padding: .5rem .65rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+th {
+  background: var(--panel2);
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+td.count,
+th.count {
+  width: 6rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+td.bar {
+  background: linear-gradient(90deg, var(--accent-bg) var(--bar), transparent 0);
+}
+
+.object {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+.forms {
+  display: block;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: .72rem;
+  margin-top: .2rem;
+}
+
+.empty {
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.search-label {
+  display: grid;
+  gap: .3rem;
+}
+
+.controls {
+  display: grid;
+  gap: .75rem;
+  margin-bottom: .8rem;
+}
+
+.search {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--fg);
+  padding: .6rem .7rem;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: 1.2fr .7fr 1fr .65fr;
+  gap: .65rem;
+}
+
+.filter-grid label,
+.freq-grid label {
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+select {
+  display: block;
+  width: 100%;
+  margin-top: .25rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--fg);
+  padding: .5rem;
+}
+
+.control-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .65rem;
+  flex-wrap: wrap;
+}
+
+.checks {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.checks input {
+  accent-color: var(--accent);
+}
+
+.line-jump {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.line-jump input {
+  width: 5.5rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--fg);
+  padding: .45rem;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: .7rem;
+  margin: 0;
+}
+
+kbd {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel2);
+  padding: .05rem .25rem;
+  color: var(--fg);
+}
+
+.event-list {
+  display: grid;
+  gap: .45rem;
+}
+
+.event {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.event.reasoning {
+  border-left-color: var(--purple);
+}
+
+.event.tool {
+  border-left-color: var(--accent);
+}
+
+.event.request {
+  border-left-color: var(--blue);
+}
+
+.event.compaction {
+  border-left-color: var(--yellow);
+}
+
+.event.error,
+.event.is-error {
+  border-left-color: var(--red);
+}
+
+.event > summary {
+  display: flex;
+  align-items: baseline;
+  gap: .55rem;
+  padding: .55rem .65rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.event > summary::-webkit-details-marker {
+  display: none;
+}
+
+.event > summary::before {
+  content: "▸";
+  color: var(--muted);
+}
+
+.event[open] > summary::before {
+  content: "▾";
+}
+
+.event-line {
+  color: var(--muted);
+  font: .7rem ui-monospace, monospace;
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-block;
+  border-radius: 99px;
+  background: var(--panel2);
+  color: var(--muted);
+  padding: .1rem .45rem;
+  font-size: .65rem;
+  white-space: nowrap;
+}
+
+.is-error .badge {
+  background: var(--accent-bg);
+  color: var(--red);
+}
+
+.event-title {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.event-preview {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: .75rem;
+}
+
+.event-time {
+  color: var(--muted);
+  font: .7rem ui-monospace, monospace;
+  white-space: nowrap;
+}
+
+.repeat {
+  color: var(--yellow);
+  font-size: .68rem;
+  white-space: nowrap;
+}
+
+.event-body {
+  padding: .65rem;
+  border-top: 1px solid var(--line);
+}
+
+.event-body pre {
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: .65rem;
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: .76rem;
+  margin: .5rem 0 0;
+}
+
+.event-body details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: .75rem;
+  margin-top: .6rem;
+}
+
+.copy-button {
+  font-size: .72rem;
+}
+
+.more {
+  display: block;
+  margin: 1rem auto;
+}
+
+.event-count {
+  color: var(--muted);
+  font-size: .78rem;
+  margin-bottom: .6rem;
+}
+
+.freq-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr .65fr;
+  gap: .75rem;
+}
+
+.freq-options {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: .75rem 0;
+}
+
+.type-tabs {
+  display: flex;
+  gap: .35rem;
+  flex-wrap: wrap;
+  margin: .75rem 0;
+}
+
+.type-tabs .active {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.frequency-summary {
+  color: var(--muted);
+  font-size: .8rem;
+  margin: .65rem 0;
+}
+
+.frequency-note {
+  color: var(--muted);
+  font-size: .72rem;
+  margin: .8rem 0 0;
+}
+
+.footer {
+  color: var(--muted);
+  font-size: .72rem;
+  padding: 1.2rem 0 2rem;
+}
+
+.footer p {
+  margin-bottom: .35rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+.spread {
+  justify-content: space-between;
+}
+
+.map-box {
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+#process-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 680px;
+}
+
+.map-note {
+  font-size: .72rem;
+  color: var(--muted);
+  margin: .5rem 0;
+}
+
+.path {
+  font-family: ui-monospace, monospace;
+  font-size: .76rem;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.clickable:hover {
+  background: var(--accent-bg);
+}
+
+.case-detail {
+  margin-top: 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+
+.timeline {
+  display: grid;
+  gap: .35rem;
+}
+
+.timeline-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr 5rem;
+  gap: .5rem;
+  padding: .4rem .5rem;
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: .78rem;
+}
+
+.timeline-row.error-row {
+  border-left: 3px solid var(--red);
+}
+
+@media (max-width: 850px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .freq-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .top {
+    flex-direction: column;
+  }
+
+  .event-preview {
+    display: none;
+  }
+
+  .event > summary {
+    flex-wrap: wrap;
+  }
+
+  .event-time {
+    margin-left: auto;
+  }
+
+  td.count,
+  th.count {
+    width: 4.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .wrap {
+    padding: 0 .7rem;
+  }
+
+  .panel {
+    padding: .7rem;
+  }
+
+  .metrics {
+    gap: .45rem;
+  }
+
+  .metric {
+    padding: .55rem;
+  }
+
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .control-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .line-jump input {
+    width: 100%;
+  }
+
+  .checks {
+    gap: .6rem;
+  }
+
+  .event-title,
+  .event-line {
+    white-space: normal;
+  }
+
+  td.count,
+  th.count {
+    width: 3.8rem;
+    padding: .45rem;
+  }
+
+  .object {
+    font-size: .8rem;
+  }
+
+  .timeline-row {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 <body>
@@ -89,9 +871,9 @@
         <div class="freq-grid">
           <label>Источник<select id="frequency-scope"><option value="think">Только рассуждения</option><option value="agent">Рассуждения и ответы агента</option><option value="all">Весь текст следа</option></select></label>
           <label>Тип объектов<select id="frequency-type"><option value="all">Слова, числа и знаки</option><option value="word">Только слова</option><option value="number">Только числа</option><option value="sign">Только знаки</option></select></label>
-          <label>Размер<select id="frequency-limit"><option value="50">Топ 50</option><option value="200" selected>Топ 200</option><option value="1000">Топ 1000</option><option value="all">Все</option></select></label>
+          <label>Размер<select id="frequency-limit"><option value="50">Топ 50</option><option value="200">Топ 200</option><option value="1000">Топ 1000</option><option value="all" selected>Все</option></select></label>
         </div>
-        <div class="freq-options"><label class="small"><input id="merge" type="checkbox"> приблизительно объединять формы слов</label><label class="small"><input id="frequency-filtered" type="checkbox"> использовать текущие фильтры событий</label><input id="frequency-query" class="search" type="search" placeholder="Фильтр по объекту или варианту слова"></div>
+        <div class="freq-options"><label class="small"><input id="merge" type="checkbox" checked> приблизительно объединять формы слов</label><label class="small"><input id="frequency-filtered" type="checkbox"> использовать текущие фильтры событий</label><input id="frequency-query" class="search" type="search" placeholder="Фильтр по объекту или варианту слова"></div>
         <div class="type-tabs" role="group" aria-label="Тип частотной таблицы"><button class="button active" data-type="all" type="button">Все</button><button class="button" data-type="word" type="button">Слова</button><button class="button" data-type="number" type="button">Числа</button><button class="button" data-type="sign" type="button">Знаки</button></div>
         <p id="frequency-summary" class="frequency-summary"></p>
         <div class="table-wrap"><table><thead><tr><th>Объект</th><th class="count">Вхождения</th></tr></thead><tbody id="frequency-body"></tbody></table></div>
@@ -104,145 +886,2019 @@
 </main>
 
 <script id="core">
-const TraceLensCore=(()=>{
-const nf=new Intl.NumberFormat("ru-RU");
-const TOKEN=/([\p{L}\p{M}][\p{L}\p{M}\p{N}]*(?:['’\-][\p{L}\p{M}\p{N}]+)*)|(\p{N}+(?:[.,]\p{N}+)*\p{L}*)|([^\s\p{L}\p{N}])/gu;
-const PRONOUNS=new Map;
-Object.entries({я:"меня мне мной мною",ты:"тебя тебе тобой тобою",он:"его него ему нему ним нем",она:"ее её ней неё ей нею ею",они:"их них им ими ними",мы:"нас нам нами",вы:"вас вам вами",кто:"кого кому кем ком",что:"чего чему"}).forEach(([base,forms])=>[base,...forms.split(" ")].forEach(form=>PRONOUNS.set(form,base)));
-const SUFFIXES=["иями","ями","ами","ыми","ими","ого","его","ому","ему","ией","ей","ий","ый","ой","ых","их","ую","юю","ая","яя","ою","ею","ах","ях","ов","ев","ам","ям","ом","ем","а","я","ы","и","у","ю","е","о","ь"].sort((a,b)=>b.length-a.length);
-function textOf(value){if(value==null)return"";if(typeof value==="string")return value;if(typeof value==="number"||typeof value==="boolean")return String(value);if(Array.isArray(value))return value.map(textOf).filter(Boolean).join("\n");try{return JSON.stringify(value,null,2)??""}catch{return"[value]"}}
-function timeOf(raw,event={}){let value=raw.time??raw.timestamp??raw.ts??raw.created_at??event.time??raw.message?.timestamp;if(value==null)return null;if(typeof value==="number")return Number.isFinite(value)?(value<1e11?value*1000:value):null;const parsed=Date.parse(value);return Number.isNaN(parsed)?null:parsed}
-function duration(ms){if(ms==null||!Number.isFinite(ms))return"—";const seconds=Math.max(0,Math.round(ms/1000));if(seconds<60)return`${seconds} с`;if(seconds<3600)return`${Math.floor(seconds/60)} м ${seconds%60} с`;return`${Math.floor(seconds/3600)} ч ${Math.floor(seconds%3600/60)} м`}
-function base(raw,line,extra={}){return{line,time:timeOf(raw,raw.event),category:"system",title:raw.type??"Событие",text:"",turnId:raw.event?.turnId??raw.turnId??null,toolName:null,callId:null,operation:null,speaker:null,isError:false,parseError:false,repeat:0,linkedResult:null,raw,...extra}}
-function normalizeContentBlock(block,side,raw,line){const out=[];if(!block||typeof block!=="object"){if(side)out.push(base(raw,line,{category:side==="tool"?"tool":"message",speaker:side,text:textOf(block),title:side==="user"?"Сообщение пользователя":"Текст"}));return out}const type=String(block.type??"").toLowerCase();if(type==="thinking"||type==="thought"||type==="reasoning"){out.push(base(raw,line,{category:"reasoning",speaker:"assistant",title:"Рассуждение",text:Array.isArray(block.summary)?textOf(block.summary):textOf(block.thinking??block.text??block.content??block.summary)}))}else if(type==="redacted_thinking"){out.push(base(raw,line,{category:"system",title:"Скрытое рассуждение",text:"Содержимое скрыто источником."}))}else if(["text","output_text","input_text"].includes(type)){const speaker=side||"assistant";out.push(base(raw,line,{category:"message",speaker,title:speaker==="user"?"Сообщение пользователя":speaker==="tool"?"Результат инструмента":"Ответ ассистента",text:textOf(block.text??block.content)}))}else if(["tool_use","function_call","tool_call"].includes(type)){out.push(base(raw,line,{category:"tool",title:`Вызов: ${block.name??"инструмент"}`,text:textOf(block.input??block.arguments??block.args),toolName:block.name??null,callId:block.id??block.call_id??null,operation:"call",speaker:"assistant"}))}else if(["tool_result","function_call_output","observation"].includes(type)){out.push(base(raw,line,{category:"tool",title:"Результат инструмента",text:textOf(block.content??block.output),callId:block.tool_use_id??block.call_id??block.id??null,operation:"result",speaker:"tool",isError:block.is_error===true||block.isError===true}))}else if(block.content!=null||block.text!=null){out.push(base(raw,line,{category:"message",speaker:side||"assistant",title:"Текстовый блок",text:textOf(block.content??block.text)}))}return out}
-function normalizeKimi(raw,line){const event=raw.event??{};const part=event.part??{};if(raw.type==="context.append_loop_event"){if(event.type==="content.part"&&(part.type==="think"||part.type==="text")){return[base(raw,line,{category:part.type==="think"?"reasoning":"message",speaker:"assistant",title:part.type==="think"?"Рассуждение":"Видимый текст ассистента",text:part[part.type]??""})]}if(event.type==="tool.call"){return[base(raw,line,{category:"tool",title:`Вызов: ${event.name??"инструмент"}`,text:textOf(event.args??event.arguments),toolName:event.name??null,callId:event.toolCallId??event.callId??event.id??null,operation:"call",speaker:"assistant"})]}if(event.type==="tool.result"){const payload=event.result??event.output??{};const isError=Boolean(event.isError||event.error||payload.isError||payload.error);return[base(raw,line,{category:"tool",title:`Результат${event.name?`: ${event.name}`:" инструмента"}`,text:payload&&typeof payload==="object"&&"output"in payload?textOf(payload.output):textOf(payload),toolName:event.name??event.toolName??null,callId:event.toolCallId??event.callId??payload.toolCallId??null,operation:"result",speaker:"tool",isError})]}return[base(raw,line,{title:`Событие: ${event.type??"unknown"}`,text:textOf(event)})]}
-if(raw.type==="context.append_message"||raw.type==="agent.message.appended"){const outer=raw.message??{};const message=outer.message&&typeof outer.message==="object"?outer.message:outer;const role=String(message.role??"unknown");const speaker=role==="user"?"user":role==="assistant"?"assistant":role==="tool"?"tool":"system";const content=message.content??raw.content??"";let out=[];if(Array.isArray(content))content.forEach(block=>{out.push(...normalizeContentBlock(block,speaker,raw,line))});else out.push(base(raw,line,{category:speaker==="tool"?"tool":"message",speaker,title:role==="user"?"Сообщение пользователя":role==="assistant"?"Ответ ассистента":role==="tool"?"Сообщение инструмента":"Системное сообщение",text:textOf(content)}));if(!out.length)out.push(base(raw,line,{category:"message",speaker,title:"Пустое сообщение",text:""}));const calls=message.tool_calls??message.toolCalls??[];calls.forEach(call=>{const fn=call.function??call;out.push(base(raw,line,{category:"tool",title:`Вызов: ${fn.name??"инструмент"}`,text:textOf(fn.arguments??fn.args),toolName:fn.name??null,callId:call.id??call.toolCallId??null,operation:"call",speaker:"assistant"}))});return out}
-if(raw.type==="llm.request"){return[base(raw,line,{category:"request",title:`Запрос к модели${raw.modelAlias?`: ${raw.modelAlias}`:""}`,text:[raw.provider?`Провайдер: ${raw.provider}`:"",raw.messageCount!==undefined?`Сообщений: ${raw.messageCount}`:"",raw.turnStep?`Шаг: ${raw.turnStep}`:"",raw.thinkingEffort?`Режим: ${raw.thinkingEffort}`:""].filter(Boolean).join("\n")})]}
-if(raw.type==="context.apply_compaction"){return[base(raw,line,{category:"compaction",title:"Сжатие контекста",text:textOf(raw.summary??raw.contextSummary??"")})]}
-if(raw.type==="usage.record"||raw.type==="token_counting.measured"){return[base(raw,line,{category:"usage",title:"Учёт ресурсов",text:textOf(raw.usage??raw)})]}
-if(raw.type==="turn.step.interrupted"||raw.type==="error"){return[base(raw,line,{category:"error",title:raw.type==="error"?"Ошибка":"Шаг прерван",text:textOf(raw.error??raw.reason??raw),isError:true})]}
-return null}
-function normalizeGeneric(raw,line){if(!raw||typeof raw!=="object"||Array.isArray(raw))return[base(raw??{},line,{title:"Значение JSON",text:textOf(raw)})];const outer=raw.message&&typeof raw.message==="object"?raw.message:raw;const role=String(outer.role??raw.role??"").toLowerCase();const side=/^(user|human|system|developer)$/.test(role)?"user":/^(tool|function)$/.test(role)?"tool":/^(assistant|model|ai|agent)$/.test(role)?"assistant":null;const out=[];const reasoning=outer.reasoning_content??outer.reasoning??raw.reasoning_content;if(typeof reasoning==="string")out.push(base(raw,line,{category:"reasoning",speaker:"assistant",title:"Рассуждение",text:reasoning}));const content=outer.content??raw.content;if(typeof content==="string"){if(side)out.push(base(raw,line,{category:side==="tool"?"tool":"message",speaker:side,title:side==="user"?"Сообщение пользователя":side==="tool"?"Результат инструмента":"Ответ ассистента",text:content,operation:side==="tool"?"result":null,callId:outer.tool_call_id??null}))}else if(Array.isArray(content))content.forEach(block=>out.push(...normalizeContentBlock(block,side,raw,line)));if(Array.isArray(raw.output))raw.output.forEach(block=>{if(block?.type==="message")out.push(...normalizeGeneric({...block,message:undefined},line));else out.push(...normalizeContentBlock(block,"assistant",raw,line))});const calls=outer.tool_calls??outer.toolCalls??raw.tool_calls??[];if(Array.isArray(calls))calls.forEach(call=>{const fn=call.function??call;out.push(base(raw,line,{category:"tool",title:`Вызов: ${fn.name??"инструмент"}`,text:textOf(fn.arguments??fn.args??fn.input),toolName:fn.name??null,callId:call.id??call.call_id??null,operation:"call",speaker:"assistant"}))});if(out.length)return out;const type=String(raw.type??raw.event??raw.kind??"").toLowerCase();const thought=raw.thought??raw.thinking??raw.reasoning??raw.reflection;const action=raw.action??raw.tool??raw.tool_name??raw.function;const observation=raw.observation??raw.result??raw.output;const text=raw.content??raw.text??(typeof raw.message==="string"?raw.message:undefined);if(thought!=null)out.push(base(raw,line,{category:"reasoning",speaker:"assistant",title:"Рассуждение",text:textOf(thought)}));if(action!=null)out.push(base(raw,line,{category:"tool",title:`Вызов: ${typeof action==="object"?action.name??"инструмент":action}`,text:textOf(raw.action_input??raw.input??raw.args??raw.arguments),toolName:typeof action==="object"?action.name??null:action,operation:"call",speaker:"assistant"}));if(observation!=null)out.push(base(raw,line,{category:"tool",title:"Результат инструмента",text:textOf(observation),operation:"result",speaker:"tool"}));if(!out.length&&text!=null)out.push(base(raw,line,{category:/think|thought|reason/.test(type)?"reasoning":/action|call/.test(type)?"tool":side==="user"?"message":"message",speaker:/think|thought|reason/.test(type)?"assistant":side??"assistant",title:/think|thought|reason/.test(type)?"Рассуждение":/action|call/.test(type)?"Действие":"Текст события",text:textOf(text)}));if(!out.length)out.push(base(raw,line,{title:raw.type??"Событие",text:textOf(raw)}));return out}
-function normalizeRaw(raw,line){if(!raw||typeof raw!=="object"||Array.isArray(raw))return normalizeGeneric(raw,line);return normalizeKimi(raw,line)??normalizeGeneric(raw,line)}
-function linkEvents(events){const calls=new Map;const repeats=new Map;for(const event of events){if(event.operation==="call"&&event.callId)calls.set(event.callId,event);if(event.operation==="call"){const key=`${event.toolName??"?"}\u0000${event.text}`;const count=(repeats.get(key)??0)+1;repeats.set(key,count);event.repeat=count}}const errorPattern=/Traceback \(most|(^|\n)\s*(Error|ERROR|Exception|Fatal)\b|command not found|No such file or directory|ENOENT|exit code [1-9]\d*/;for(const event of events){if(event.operation==="result"){event.isError=event.isError||errorPattern.test(event.text.slice(0,1200));const call=event.callId?calls.get(event.callId):null;if(call){call.linkedResult=event;call.isError=call.isError||event.isError;if(!event.toolName)event.toolName=call.toolName;if(call.time!=null&&event.time!=null)call.durationMs=event.time-call.time}}}}
-function parseJsonl(text){const events=[];const invalid=[];let validLines=0,blankLines=0;const lines=String(text).replace(/^\uFEFF/,"").split(/\r?\n/);lines.forEach((line,index)=>{if(!line.trim()){blankLines++;return}let raw;try{raw=JSON.parse(line)}catch(error){const event=base({},index+1,{category:"error",title:"Ошибка разбора JSON",text:`${error.message}\n${line.slice(0,500)}`,isError:true,parseError:true,raw:{line:index+1,source:line.slice(0,500)}});events.push(event);invalid.push({line:index+1,message:error.message});return}validLines++;const normalized=normalizeRaw(raw,index+1);normalized.forEach(event=>events.push(event))});events.forEach((event,index)=>{event.id=`${event.line}:${index}`;event.searchable=[event.line,event.type,event.category,event.title,event.turnId,event.toolName,event.text].filter(value=>value!=null).join("\n").toLocaleLowerCase()});linkEvents(events);return{events,invalid,validLines,blankLines,lineCount:lines.length}}
-function analyzeEvents(events){const tools=new Map;const turns=new Set;let firstTime=null,lastTime=null,reasoning=0,calls=0,results=0,errors=0,repeats=0,requests=0,compactions=0;for(const event of events){if(event.turnId!=null)turns.add(String(event.turnId));if(typeof event.time==="number"){firstTime=firstTime==null?event.time:Math.min(firstTime,event.time);lastTime=lastTime==null?event.time:Math.max(lastTime,event.time)}if(event.category==="reasoning")reasoning++;if(event.category==="request")requests++;if(event.category==="compaction")compactions++;if(event.isError&&(event.operation!=="call"||!event.linkedResult))errors++;if(event.operation==="call"){calls++;if(event.repeat>1)repeats++;const tool=tools.get(event.toolName??"?")??{calls:0,errors:0,repeats:0};tool.calls++;if(event.isError)tool.errors++;if(event.repeat>1)tool.repeats++;tools.set(event.toolName??"?",tool)}else if(event.operation==="result")results++}return{events:events.length,reasoning,calls,results,errors,repeats,requests,compactions,turns:turns.size,firstTime,lastTime,duration:firstTime!=null&&lastTime!=null?lastTime-firstTime:null,tools}}
-function filterEvents(events,filters={}){const terms=String(filters.query??"").toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);return events.filter(event=>{if(filters.category&&filters.category!=="all"&&event.category!==filters.category)return false;if(filters.turn&&filters.turn!=="all"&&String(event.turnId)!==String(filters.turn))return false;if(filters.tool&&filters.tool!=="all"&&event.toolName!==filters.tool)return false;if(filters.errorsOnly&&!event.isError)return false;if(filters.repeatsOnly&&event.repeat<=1)return false;return terms.every(term=>event.searchable.includes(term))})}
-function normalizeWord(word){const lower=word.toLocaleLowerCase();if(PRONOUNS.has(lower))return PRONOUNS.get(lower);const value=lower.replace(/ё/g,"е");if(/^[a-z]+$/.test(value)&&value.length>4){if(value.endsWith("ies"))return`${value.slice(0,-3)}y`;if(value.endsWith("s")&&!value.endsWith("ss")&&!value.endsWith("es"))return value.slice(0,-1)}if(/^[а-я]+$/.test(value)&&value.length>=6){for(const suffix of SUFFIXES){if(value.endsWith(suffix)&&value.length-suffix.length>=4)return value.slice(0,-suffix.length)}}return value}
-function tokenizeFrequency(text){const tokens=[];for(const match of String(text??"").matchAll(TOKEN)){if(match[1])tokens.push({type:"word",value:match[1].toLocaleLowerCase()});else if(match[2])tokens.push({type:"number",value:match[2]});else tokens.push({type:"sign",value:match[3]})}return tokens}
-function analyzeFrequency(events,scope="think",merge=false){const groups=new Map;const totals={word:0,number:0,sign:0};let sourceEvents=0,characters=0;for(const event of events){const selected=scope==="think"?event.category==="reasoning":scope==="agent"?event.category==="reasoning"||(event.category==="message"&&event.speaker==="assistant"):true;if(!selected)continue;const text=String(event.text??"");sourceEvents++;characters+=text.length;for(const token of tokenizeFrequency(text)){const value=token.type==="word"&&merge?normalizeWord(token.value):token.value;const key=`${token.type}\u0000${value}`;let group=groups.get(key);if(!group){group={type:token.type,value,count:0,forms:new Map};groups.set(key,group)}group.count++;totals[token.type]++;if(token.type==="word")group.forms.set(token.value,(group.forms.get(token.value)??0)+1)}}const items=[...groups.values()].map(group=>({...group,forms:[...group.forms.entries()].map(([value,count])=>({value,count})).sort((a,b)=>b.count-a.count||a.value.localeCompare(b.value,"ru"))})).sort((a,b)=>b.count-a.count||a.value.localeCompare(b.value,"ru")||a.type.localeCompare(b.type));return{items,totals,sourceEvents,characters,unique:{word:0,number:0,sign:0},uniqueTotal:groups.size}}
-return Object.freeze({parseJsonl,analyzeEvents,filterEvents,tokenizeFrequency,analyzeFrequency,normalizeWord,duration,textOf});
+const TraceLensCore = (() => {
+  const TOKEN = /(\p{L}[\p{L}\p{M}\p{N}]*(?:['’\-][\p{L}\p{M}\p{N}]+)*)|(\p{N}\uFE0F?\u20E3)|(\p{N}+(?:[.,]\p{N}+)*\p{L}*)|([^\s\p{L}\p{N}]\p{M}*)/gu;
+  const PRONOUNS = new Map();
+  const PRONOUN_FORMS = {
+    я: "меня мне мной мною",
+    ты: "тебя тебе тобой тобою",
+    он: "его него ему нему ним нем",
+    она: "ее её ней неё ей нею ею",
+    они: "их них им ими ними",
+    мы: "нас нам нами",
+    вы: "вас вам вами",
+    кто: "кого кому кем ком",
+    что: "чего чему"
+  };
+  const SUFFIXES = [
+    "иями", "ями", "ами", "ыми", "ими", "ого", "его", "ому", "ему", "ией",
+    "ей", "ий", "ый", "ой", "ых", "их", "ую", "юю", "ая", "яя", "ою", "ею",
+    "ах", "ях", "ов", "ев", "ам", "ям", "ом", "ем", "а", "я", "ы", "и", "у",
+    "ю", "е", "о", "ь"
+  ].sort((a, b) => b.length - a.length);
+  const ERROR_PATTERN = /Traceback \(most|(^|\n)\s*(Error|ERROR|Exception|Fatal)\b|command not found|No such file or directory|ENOENT|exit code:? [1-9]\d*/i;
+
+  Object.entries(PRONOUN_FORMS).forEach(([base, forms]) => {
+    [base, ...forms.split(" ")].forEach(form => PRONOUNS.set(form, base));
+  });
+
+  function textOf(value) {
+    if (value == null) return "";
+    if (typeof value === "string") return value;
+    if (typeof value === "number" || typeof value === "boolean") return String(value);
+    if (Array.isArray(value)) return value.map(textOf).filter(Boolean).join("\n");
+    try {
+      return JSON.stringify(value, null, 2) ?? "";
+    } catch {
+      return "[value]";
+    }
+  }
+
+  function contentTextOf(value) {
+    if (!Array.isArray(value)) return textOf(value);
+    return value.map(item => {
+      if (item && typeof item === "object" && !Array.isArray(item) && item.text != null) {
+        return textOf(item.text);
+      }
+      return textOf(item);
+    }).filter(Boolean).join("\n");
+  }
+
+  function toolMessageText(value) {
+    if (!Array.isArray(value)) return textOf(value);
+    return value.map(block => {
+      if (!block || typeof block !== "object") return textOf(block);
+      const type = String(block.type ?? "").toLowerCase();
+      if (["image", "image_url", "input_image"].includes(type)) return "";
+      if (block.text != null) return textOf(block.text);
+      if (block.content != null) return toolMessageText(block.content);
+      if (block.output != null) return toolMessageText(block.output);
+      return textOf(block);
+    }).filter(Boolean).join("\n");
+  }
+
+  function callIdOf(value) {
+    if (!value || typeof value !== "object") return null;
+    return value.tool_use_id ?? value.tool_call_id ?? value.call_id ?? value.callId ?? value.toolCallId ?? value.id ?? null;
+  }
+
+  function timeOf(raw, event = {}) {
+    const value = raw.time ?? raw.timestamp ?? raw.ts ?? raw.created_at ?? event?.time ?? raw.message?.timestamp;
+    if (value == null) return null;
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) return null;
+      return value < 1e11 ? value * 1000 : value;
+    }
+    const parsed = Date.parse(value);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+
+  function duration(ms) {
+    if (ms == null || !Number.isFinite(ms)) return "—";
+    const seconds = Math.max(0, Math.round(ms / 1000));
+    if (seconds < 60) return `${seconds} с`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} м ${seconds % 60} с`;
+    return `${Math.floor(seconds / 3600)} ч ${Math.floor(seconds % 3600 / 60)} м`;
+  }
+
+  function base(raw, line, extra = {}) {
+    return {
+      line,
+      time: timeOf(raw, raw.event),
+      category: "system",
+      title: raw.type ?? "Событие",
+      text: "",
+      turnId: raw.event?.turnId ?? raw.turnId ?? null,
+      toolName: null,
+      callId: null,
+      operation: null,
+      speaker: null,
+      isError: false,
+      parseError: false,
+      repeat: 0,
+      linkedResult: null,
+      raw,
+      ...extra
+    };
+  }
+
+  function messageTitle(speaker) {
+    if (speaker === "user") return "Сообщение пользователя";
+    if (speaker === "tool") return "Результат инструмента";
+    if (speaker === "system") return "Системное сообщение";
+    return "Ответ ассистента";
+  }
+
+  function normalizeContentBlock(block, side, raw, line) {
+    if (!block || typeof block !== "object") {
+      if (!side) return [];
+      return [base(raw, line, {
+        category: side === "tool" ? "tool" : "message",
+        speaker: side,
+        text: textOf(block),
+        title: side === "user" ? "Сообщение пользователя" : "Текст"
+      })];
+    }
+
+    const type = String(block.type ?? "").toLowerCase();
+    if (["thinking", "thought", "reasoning", "think"].includes(type)) {
+      const text = Array.isArray(block.summary)
+        ? contentTextOf(block.summary)
+        : contentTextOf(block.thinking ?? block.think ?? block.text ?? block.content ?? block.summary);
+      return [base(raw, line, {
+        category: "reasoning",
+        speaker: "assistant",
+        title: "Рассуждение",
+        text
+      })];
+    }
+    if (type === "redacted_thinking") {
+      return [base(raw, line, {
+        category: "system",
+        title: "Скрытое рассуждение",
+        text: "Содержимое скрыто источником."
+      })];
+    }
+    if (["text", "output_text", "input_text"].includes(type)) {
+      const speaker = side || "assistant";
+      const message = raw.message?.message ?? raw.message ?? raw;
+      return [base(raw, line, {
+        category: speaker === "tool" ? "tool" : "message",
+        speaker,
+        title: messageTitle(speaker),
+        text: contentTextOf(block.text ?? block.content),
+        toolName: speaker === "tool" ? message.name ?? message.tool_name ?? null : null,
+        callId: speaker === "tool" ? callIdOf(message) : null,
+        operation: speaker === "tool" ? "result" : null
+      })];
+    }
+    if (["tool_use", "function_call", "tool_call"].includes(type)) {
+      return [base(raw, line, {
+        category: "tool",
+        title: `Вызов: ${block.name ?? "инструмент"}`,
+        text: textOf(block.input ?? block.arguments ?? block.args),
+        toolName: block.name ?? null,
+        callId: callIdOf(block),
+        operation: "call",
+        speaker: "assistant"
+      })];
+    }
+    if (["tool_result", "function_call_output", "observation"].includes(type)) {
+      return [base(raw, line, {
+        category: "tool",
+        title: "Результат инструмента",
+        text: contentTextOf(block.content ?? block.output),
+        callId: callIdOf(block),
+        operation: "result",
+        speaker: "tool",
+        isError: block.is_error === true || block.isError === true
+      })];
+    }
+    if (block.content != null || block.text != null) {
+      return [base(raw, line, {
+        category: "message",
+        speaker: side || "assistant",
+        title: "Текстовый блок",
+        text: contentTextOf(block.content ?? block.text)
+      })];
+    }
+    return [];
+  }
+
+  function normalizeLoopEvent(raw, line, event) {
+    const part = event.part ?? {};
+    if (event.type === "content.part" && (part.type === "think" || part.type === "text")) {
+      const isThought = part.type === "think";
+      return [base(raw, line, {
+        category: isThought ? "reasoning" : "message",
+        speaker: "assistant",
+        title: isThought ? "Рассуждение" : "Видимый текст ассистента",
+        text: part[part.type] ?? ""
+      })];
+    }
+    if (event.type === "tool.call") {
+      return [base(raw, line, {
+        category: "tool",
+        title: `Вызов: ${event.name ?? "инструмент"}`,
+        text: textOf(event.args ?? event.arguments),
+        toolName: event.name ?? null,
+        callId: callIdOf(event),
+        operation: "call",
+        speaker: "assistant"
+      })];
+    }
+    if (event.type === "tool.result") {
+      const payload = event.result ?? event.output ?? {};
+      const isError = Boolean(event.isError || event.error || payload.isError || payload.error);
+      const hasOutput = payload && typeof payload === "object" && "output" in payload;
+      return [base(raw, line, {
+        category: "tool",
+        title: `Результат${event.name ? `: ${event.name}` : " инструмента"}`,
+        text: contentTextOf(hasOutput ? payload.output : payload),
+        toolName: event.name ?? event.toolName ?? null,
+        callId: callIdOf(event) ?? callIdOf(payload),
+        operation: "result",
+        speaker: "tool",
+        isError
+      })];
+    }
+    return [base(raw, line, {
+      title: `Событие: ${event.type ?? "unknown"}`,
+      text: textOf(event)
+    })];
+  }
+
+  function normalizeKimiMessage(raw, line) {
+    const outer = raw.message ?? {};
+    const message = outer.message && typeof outer.message === "object" ? outer.message : outer;
+    const role = String(message.role ?? "unknown");
+    const speaker = role === "user" ? "user" : role === "assistant" ? "assistant" : role === "tool" ? "tool" : "system";
+    const content = message.content ?? raw.content ?? "";
+    const events = [];
+
+    if (speaker === "tool") {
+      events.push(base(raw, line, {
+        category: "tool",
+        speaker,
+        title: messageTitle(speaker),
+        text: toolMessageText(content),
+        toolName: message.name ?? message.tool_name ?? null,
+        callId: callIdOf(message),
+        operation: "result"
+      }));
+    } else if (Array.isArray(content)) {
+      content.forEach(block => {
+        events.push(...normalizeContentBlock(block, speaker, raw, line));
+      });
+    } else {
+      events.push(base(raw, line, {
+        category: "message",
+        speaker,
+        title: messageTitle(speaker),
+        text: textOf(content)
+      }));
+    }
+    const calls = message.tool_calls ?? message.toolCalls ?? [];
+    if (!events.length && (!Array.isArray(calls) || calls.length === 0)) {
+      events.push(base(raw, line, {
+        category: "message",
+        speaker,
+        title: "Пустое сообщение",
+        text: ""
+      }));
+    }
+
+    if (Array.isArray(calls)) {
+      calls.forEach(call => {
+        const fn = call.function ?? call;
+        events.push(base(raw, line, {
+          category: "tool",
+          title: `Вызов: ${fn.name ?? "инструмент"}`,
+          text: textOf(fn.arguments ?? fn.args),
+          toolName: fn.name ?? null,
+          callId: callIdOf(call),
+          operation: "call",
+          speaker: "assistant"
+        }));
+      });
+    }
+    return events;
+  }
+
+  function normalizeKimi(raw, line) {
+    const event = raw.event ?? {};
+    if (raw.type === "context.append_loop_event") {
+      return normalizeLoopEvent(raw, line, event);
+    }
+    if (raw.type === "context.append_message" || raw.type === "agent.message.appended") {
+      return normalizeKimiMessage(raw, line);
+    }
+    if (raw.type === "llm.request") {
+      const text = [
+        raw.provider ? `Провайдер: ${raw.provider}` : "",
+        raw.messageCount !== undefined ? `Сообщений: ${raw.messageCount}` : "",
+        raw.turnStep ? `Шаг: ${raw.turnStep}` : "",
+        raw.thinkingEffort ? `Режим: ${raw.thinkingEffort}` : ""
+      ].filter(Boolean).join("\n");
+      return [base(raw, line, {
+        category: "request",
+        title: `Запрос к модели${raw.modelAlias ? `: ${raw.modelAlias}` : ""}`,
+        text
+      })];
+    }
+    if (raw.type === "context.apply_compaction") {
+      return [base(raw, line, {
+        category: "compaction",
+        title: "Сжатие контекста",
+        text: textOf(raw.summary ?? raw.contextSummary ?? "")
+      })];
+    }
+    if (raw.type === "usage.record" || raw.type === "token_counting.measured") {
+      return [base(raw, line, {
+        category: "usage",
+        title: "Учёт ресурсов",
+        text: textOf(raw.usage ?? raw)
+      })];
+    }
+    if (raw.type === "turn.step.interrupted" || raw.type === "error") {
+      return [base(raw, line, {
+        category: "error",
+        title: raw.type === "error" ? "Ошибка" : "Шаг прерван",
+        text: textOf(raw.error ?? raw.reason ?? raw),
+        isError: true
+      })];
+    }
+    return null;
+  }
+
+  function speakerFromRole(role) {
+    if (/^(user|human)$/.test(role)) return "user";
+    if (/^(system|developer)$/.test(role)) return "system";
+    if (/^(tool|function)$/.test(role)) return "tool";
+    if (/^(assistant|model|ai|agent)$/.test(role)) return "assistant";
+    return null;
+  }
+
+  function normalizeGeneric(raw, line) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return [base(raw ?? {}, line, {
+        title: "Значение JSON",
+        text: textOf(raw)
+      })];
+    }
+
+    const outer = raw.message && typeof raw.message === "object" ? raw.message : raw;
+    const role = String(outer.role ?? raw.role ?? "").toLowerCase();
+    const side = speakerFromRole(role);
+    const events = [];
+    const reasoning = outer.reasoning_content ?? outer.reasoning ?? raw.reasoning_content;
+    if (typeof reasoning === "string") {
+      events.push(base(raw, line, {
+        category: "reasoning",
+        speaker: "assistant",
+        title: "Рассуждение",
+        text: reasoning
+      }));
+    }
+
+    const content = outer.content ?? raw.content;
+    if (typeof content === "string" && side) {
+      events.push(base(raw, line, {
+        category: side === "tool" ? "tool" : "message",
+        speaker: side,
+        title: messageTitle(side),
+        text: content,
+        operation: side === "tool" ? "result" : null,
+        callId: side === "tool" ? callIdOf(outer) : null
+      }));
+    } else if (Array.isArray(content)) {
+      content.forEach(block => events.push(...normalizeContentBlock(block, side, raw, line)));
+    }
+
+    if (Array.isArray(raw.output)) {
+      raw.output.forEach(block => {
+        if (block?.type === "message") {
+          events.push(...normalizeGeneric({ ...block, message: undefined }, line));
+        } else {
+          events.push(...normalizeContentBlock(block, "assistant", raw, line));
+        }
+      });
+    }
+
+    const calls = outer.tool_calls ?? outer.toolCalls ?? raw.tool_calls ?? [];
+    if (Array.isArray(calls)) {
+      calls.forEach(call => {
+        const fn = call.function ?? call;
+        events.push(base(raw, line, {
+          category: "tool",
+          title: `Вызов: ${fn.name ?? "инструмент"}`,
+          text: textOf(fn.arguments ?? fn.args ?? fn.input),
+          toolName: fn.name ?? null,
+          callId: callIdOf(call),
+          operation: "call",
+          speaker: "assistant"
+        }));
+      });
+    }
+    if (events.length) return events;
+
+    const type = String(raw.type ?? raw.event ?? raw.kind ?? "").toLowerCase();
+    const thought = raw.thought ?? raw.thinking ?? raw.reasoning ?? raw.reflection;
+    const action = raw.action ?? raw.tool ?? raw.tool_name ?? raw.function;
+    const observation = raw.observation ?? raw.result ?? raw.output;
+    const text = raw.content ?? raw.text ?? (typeof raw.message === "string" ? raw.message : undefined);
+    const isThought = /think|thought|reason/.test(type);
+    const isAction = /action|call/.test(type);
+
+    if (thought != null) {
+      events.push(base(raw, line, {
+        category: "reasoning",
+        speaker: "assistant",
+        title: "Рассуждение",
+        text: textOf(thought)
+      }));
+    }
+    if (action != null) {
+      const toolName = typeof action === "object" ? action.name ?? null : action;
+      events.push(base(raw, line, {
+        category: "tool",
+        title: `Вызов: ${toolName ?? "инструмент"}`,
+        text: textOf(raw.action_input ?? raw.input ?? raw.args ?? raw.arguments),
+        toolName,
+        operation: "call",
+        speaker: "assistant"
+      }));
+    }
+    if (observation != null) {
+      events.push(base(raw, line, {
+        category: "tool",
+        title: "Результат инструмента",
+        text: contentTextOf(observation),
+        operation: "result",
+        speaker: "tool"
+      }));
+    }
+    if (!events.length && text != null) {
+      events.push(base(raw, line, {
+        category: isThought ? "reasoning" : isAction ? "tool" : "message",
+        speaker: isThought ? "assistant" : side ?? "assistant",
+        title: isThought ? "Рассуждение" : isAction ? "Действие" : "Текст события",
+        text: contentTextOf(text)
+      }));
+    }
+    if (!events.length) {
+      events.push(base(raw, line, {
+        title: raw.type ?? "Событие",
+        text: textOf(raw)
+      }));
+    }
+    return events;
+  }
+
+  function normalizeRaw(raw, line) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return normalizeGeneric(raw, line);
+    }
+    return normalizeKimi(raw, line) ?? normalizeGeneric(raw, line);
+  }
+
+  function linkEvents(events) {
+    const latestCalls = new Map();
+    const repeats = new Map();
+    for (const event of events) {
+      if (event.operation === "call") {
+        if (event.callId) latestCalls.set(event.callId, event);
+        const key = `${event.toolName ?? "?"}\u0000${event.text}`;
+        const count = (repeats.get(key) ?? 0) + 1;
+        repeats.set(key, count);
+        event.repeat = count;
+        continue;
+      }
+      if (event.operation !== "result") continue;
+      event.isError = event.isError || ERROR_PATTERN.test(event.text.slice(0, 1200));
+      const call = event.callId ? latestCalls.get(event.callId) : null;
+      if (!call) continue;
+      call.linkedResult = event;
+      call.isError = call.isError || event.isError;
+      if (!event.toolName) event.toolName = call.toolName;
+      if (call.time != null && event.time != null) {
+        call.durationMs = event.time - call.time;
+      }
+    }
+  }
+
+  function invalidJsonEvent(index, line, error, title = "Ошибка разбора JSON") {
+    return base({}, index + 1, {
+      category: "error",
+      title,
+      text: `${error.message}\n${line.slice(0, 500)}`,
+      isError: true,
+      parseError: true,
+      raw: { line: index + 1, source: line.slice(0, 500) }
+    });
+  }
+
+  function eventContentKey(event) {
+    if (event.callId && (event.operation === "call" || event.operation === "result")) {
+      return JSON.stringify([event.category, event.speaker, event.operation, event.callId]);
+    }
+    let text = event.text;
+    if (event.operation === "call") {
+      try {
+        text = JSON.stringify(JSON.parse(text));
+      } catch {
+        // Non-JSON tool arguments are compared verbatim.
+      }
+    }
+    return JSON.stringify([event.category, event.speaker, event.operation, event.callId, text]);
+  }
+
+  function deduplicateMessageSnapshots(events) {
+    const streamed = new Map();
+    for (const event of events) {
+      if (event.raw?.type === "agent.message.appended") continue;
+      const key = eventContentKey(event);
+      streamed.set(key, (streamed.get(key) ?? 0) + 1);
+    }
+
+    const paired = new Map();
+    return events.filter(event => {
+      if (event.raw?.type !== "agent.message.appended") return true;
+      const key = eventContentKey(event);
+      const count = (paired.get(key) ?? 0) + 1;
+      if (count > (streamed.get(key) ?? 0)) return true;
+      paired.set(key, count);
+      return false;
+    });
+  }
+
+  function parseJsonl(text) {
+    const events = [];
+    const invalid = [];
+    let validLines = 0;
+    let blankLines = 0;
+    const lines = String(text).replace(/^\uFEFF/, "").split(/\r?\n/);
+
+    lines.forEach((line, index) => {
+      if (!line.trim()) {
+        blankLines++;
+        return;
+      }
+      let raw;
+      try {
+        raw = JSON.parse(line);
+      } catch (error) {
+        events.push(invalidJsonEvent(index, line, error));
+        invalid.push({ line: index + 1, message: error.message });
+        return;
+      }
+      validLines++;
+      try {
+        events.push(...normalizeRaw(raw, index + 1));
+      } catch (error) {
+        events.push(invalidJsonEvent(index, line, error, "Ошибка нормализации записи"));
+        invalid.push({ line: index + 1, message: error.message });
+      }
+    });
+
+    const uniqueEvents = deduplicateMessageSnapshots(events);
+    uniqueEvents.forEach((event, index) => {
+      event.id = `${event.line}:${index}`;
+      event.searchable = [
+        event.line, event.type, event.category, event.title,
+        event.turnId, event.toolName, event.text
+      ].filter(value => value != null).join("\n").toLocaleLowerCase();
+    });
+    linkEvents(uniqueEvents);
+    return { events: uniqueEvents, invalid, validLines, blankLines, lineCount: lines.length };
+  }
+
+  function analyzeEvents(events) {
+    const tools = new Map();
+    const turns = new Set();
+    let firstTime = null;
+    let lastTime = null;
+    let reasoning = 0;
+    let calls = 0;
+    let results = 0;
+    let errors = 0;
+    let repeats = 0;
+    let requests = 0;
+    let compactions = 0;
+
+    for (const event of events) {
+      if (event.turnId != null) turns.add(String(event.turnId));
+      if (typeof event.time === "number") {
+        firstTime = firstTime == null ? event.time : Math.min(firstTime, event.time);
+        lastTime = lastTime == null ? event.time : Math.max(lastTime, event.time);
+      }
+      if (event.category === "reasoning") reasoning++;
+      if (event.category === "request") requests++;
+      if (event.category === "compaction") compactions++;
+      if (event.isError && (event.operation !== "call" || !event.linkedResult)) errors++;
+
+      if (event.operation === "call") {
+        calls++;
+        if (event.repeat > 1) repeats++;
+        const name = event.toolName ?? "?";
+        const tool = tools.get(name) ?? { calls: 0, errors: 0, repeats: 0 };
+        tool.calls++;
+        if (event.isError) tool.errors++;
+        if (event.repeat > 1) tool.repeats++;
+        tools.set(name, tool);
+      } else if (event.operation === "result") {
+        results++;
+      }
+    }
+
+    return {
+      events: events.length,
+      reasoning,
+      calls,
+      results,
+      errors,
+      repeats,
+      requests,
+      compactions,
+      turns: turns.size,
+      firstTime,
+      lastTime,
+      duration: firstTime != null && lastTime != null ? lastTime - firstTime : null,
+      tools
+    };
+  }
+
+  function filterEvents(events, filters = {}) {
+    const terms = String(filters.query ?? "").toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+    return events.filter(event => {
+      if (filters.category && filters.category !== "all" && event.category !== filters.category) return false;
+      if (filters.turn && filters.turn !== "all" && String(event.turnId) !== String(filters.turn)) return false;
+      if (filters.tool && filters.tool !== "all" && event.toolName !== filters.tool) return false;
+      if (filters.errorsOnly && !event.isError) return false;
+      if (filters.repeatsOnly && event.repeat <= 1) return false;
+      return terms.every(term => event.searchable.includes(term));
+    });
+  }
+
+  function normalizeWord(word) {
+    const lower = word.toLocaleLowerCase();
+    if (PRONOUNS.has(lower)) return PRONOUNS.get(lower);
+    const value = lower.replace(/ё/g, "е");
+    if (/^[a-z]+$/.test(value) && value.length > 4) {
+      if (value.endsWith("ies")) return `${value.slice(0, -3)}y`;
+      if (value.endsWith("s") && !value.endsWith("ss") && !value.endsWith("es")) {
+        return value.slice(0, -1);
+      }
+    }
+    if (/^[а-я]+$/.test(value) && value.length >= 6) {
+      for (const suffix of SUFFIXES) {
+        if (value.endsWith(suffix) && value.length - suffix.length >= 4) {
+          return value.slice(0, -suffix.length);
+        }
+      }
+    }
+    return value;
+  }
+
+  function tokenizeFrequency(text) {
+    const tokens = [];
+    for (const match of String(text ?? "").matchAll(TOKEN)) {
+      if (match[1]) {
+        tokens.push({ type: "word", value: match[1].toLocaleLowerCase() });
+      } else if (match[2]) {
+        tokens.push({ type: "sign", value: match[2] });
+      } else if (match[3]) {
+        tokens.push({ type: "number", value: match[3] });
+      } else {
+        tokens.push({ type: "sign", value: match[4] });
+      }
+    }
+    return tokens;
+  }
+
+  function frequencyEventSelected(event, scope) {
+    if (scope === "think") return event.category === "reasoning";
+    if (scope === "agent") {
+      return event.category === "reasoning" || (event.category === "message" && event.speaker === "assistant");
+    }
+    return true;
+  }
+
+  function analyzeFrequency(events, scope = "think", merge = false) {
+    const groups = new Map();
+    const totals = { word: 0, number: 0, sign: 0 };
+    let sourceEvents = 0;
+    let characters = 0;
+
+    for (const event of events) {
+      if (!frequencyEventSelected(event, scope)) continue;
+      const text = String(event.text ?? "");
+      sourceEvents++;
+      characters += text.length;
+      for (const token of tokenizeFrequency(text)) {
+        const value = token.type === "word" && merge ? normalizeWord(token.value) : token.value;
+        const key = `${token.type}\u0000${value}`;
+        let group = groups.get(key);
+        if (!group) {
+          group = { type: token.type, value, count: 0, forms: new Map() };
+          groups.set(key, group);
+        }
+        group.count++;
+        totals[token.type]++;
+        if (token.type === "word") {
+          group.forms.set(token.value, (group.forms.get(token.value) ?? 0) + 1);
+        }
+      }
+    }
+
+    const items = [...groups.values()].map(group => ({
+      ...group,
+      forms: [...group.forms.entries()]
+        .map(([value, count]) => ({ value, count }))
+        .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "ru"))
+    })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "ru") || a.type.localeCompare(b.type));
+
+    return {
+      items,
+      totals,
+      sourceEvents,
+      characters,
+      unique: { word: 0, number: 0, sign: 0 },
+      uniqueTotal: groups.size
+    };
+  }
+
+  return Object.freeze({
+    parseJsonl,
+    analyzeEvents,
+    filterEvents,
+    tokenizeFrequency,
+    analyzeFrequency,
+    normalizeWord,
+    duration,
+    textOf
+  });
 })();
 </script>
 <script id="process-core">
-const ProcessLensCore=(()=>{
-  function median(values){const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);if(!sorted.length)return null;const middle=Math.floor(sorted.length/2);return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2}
-  function duration(ms){if(ms==null||!Number.isFinite(ms))return"—";if(ms<1000)return`${Math.round(ms)} мс`;const seconds=Math.round(ms/1000);if(seconds<60)return`${seconds} с`;if(seconds<3600)return`${Math.floor(seconds/60)} м ${seconds%60} с`;return`${Math.floor(seconds/3600)} ч ${Math.floor(seconds%3600/60)} м`}
-  function parseTime(value){if(value==null||value==="")return null;if(typeof value==="number"&&Number.isFinite(value))return value<1e11?value*1000:value;const numeric=Number(value);if(Number.isFinite(numeric)&&String(value).trim()!=="")return numeric<1e11?numeric*1000:numeric;const parsed=Date.parse(value);return Number.isNaN(parsed)?null:parsed}
-  function statusOf(value){const status=String(value??"").toLowerCase();if(/error|failed|failure|exception|timeout|ошиб|отказ|сбой/i.test(status))return"error";if(/success|complete|done|ok|passed|успех|готов/.test(status))return"success";return"info"}
-  function parseCSV(text){
-    const source=String(text).replace(/^\uFEFF/,""),first=source.split(/\r?\n/,1)[0];
-    const delimiter=[",",";","\t"].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
-    const rows=[];let row=[],field="",quoted=false;
-    for(let i=0;i<source.length;i++){const char=source[i];if(quoted){if(char==='"'&&source[i+1]==='"'){field+='"';i++}else if(char==='"')quoted=false;else field+=char}else if(char==='"')quoted=true;else if(char===delimiter){row.push(field);field=""}else if(char==="\n"||char==="\r"){if(char==="\r"&&source[i+1]==="\n")i++;row.push(field);field="";rows.push(row);row=[]}else field+=char}
-    row.push(field);rows.push(row);const nonempty=rows.filter(cells=>cells.some(cell=>cell.trim()));if(!nonempty.length)return[];
-    const headers=nonempty[0].map(x=>x.trim().toLowerCase().replace(/[\s-]+/g,"_"));const find=names=>headers.findIndex(header=>names.includes(header));
-    const caseIndex=find(["case","case_id","caseid","process","process_id","trace","trace_id","session","turn","turnid"]);const activityIndex=find(["activity","event","event_name","name","action","step","task"]);const timeIndex=find(["timestamp","time","date","datetime","created_at"]);const resourceIndex=find(["resource","tool","agent","actor","role"]);const statusIndex=find(["status","state","result","outcome"]);
-    if(activityIndex<0)throw new Error("В CSV не найдена колонка activity/event/name");
-    return nonempty.slice(1).map((cells,index)=>({caseId:(caseIndex>=0?cells[caseIndex]:"default")?.trim()||"default",activity:(cells[activityIndex]??"").trim(),resource:resourceIndex>=0?(cells[resourceIndex]??"").trim():"",status:statusOf(statusIndex>=0?cells[statusIndex]:""),time:timeIndex>=0?parseTime(cells[timeIndex]):null,order:index+1,sourceLine:index+2})).filter(event=>event.activity);
+const ProcessLensCore = (() => {
+  function median(values) {
+    const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+    if (!sorted.length) return null;
+    const middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
   }
-  function positionsFromCases(cases){const outgoing=new Map();cases.forEach(item=>{for(let i=0;i<item.activities.length-1;i++){const from=item.activities[i],to=item.activities[i+1];if(!outgoing.has(from))outgoing.set(from,new Map());const targets=outgoing.get(from);targets.set(to,(targets.get(to)??0)+1)}});return[...outgoing.entries()].map(([activity,targets])=>{const total=[...targets.values()].reduce((a,b)=>a+b,0);let entropy=0;for(const count of targets.values()){const p=count/total;entropy-=p*Math.log2(p)}return{activity,entropy,branches:targets.size,total}})}
-  function analyze(events){
-    const grouped=new Map();events.forEach((event,index)=>{const item={...event,order:event.order??index};if(!grouped.has(item.caseId))grouped.set(item.caseId,[]);grouped.get(item.caseId).push(item)});
-    const cases=[...grouped.entries()].map(([id,items])=>{items.sort((a,b)=>a.time!=null&&b.time!=null?a.time-b.time||a.order-b.order:a.order-b.order);const times=items.map(x=>x.time).filter(Number.isFinite),activities=items.map(x=>x.activity),errorCount=items.filter(x=>x.status==="error").length;return{id,events:items,activities,errorCount,duration:times.length>1?Math.max(...times)-Math.min(...times):null,variant:activities.join("\u001f")}}).sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
-    const nodes=new Map(),edges=new Map(),variants=new Map(),motifs=new Map();let immediateRepeats=0;
-    for(const item of cases){item.activities.forEach((activity,index)=>{if(!nodes.has(activity))nodes.set(activity,{activity,count:0,errors:0,positions:[]});const node=nodes.get(activity);node.count++;node.positions.push(item.activities.length>1?index/(item.activities.length-1):0);if(item.events[index].status==="error")node.errors++;if(index>0){const from=item.activities[index-1],key=`${from}\u001f${activity}`;if(!edges.has(key))edges.set(key,{from,to:activity,count:0});edges.get(key).count++;if(from===activity)immediateRepeats++}});if(!variants.has(item.variant))variants.set(item.variant,{path:item.activities,count:0,success:0,durations:[],caseIds:[]});const variant=variants.get(item.variant);variant.count++;if(item.errorCount===0)variant.success++;if(item.duration!=null)variant.durations.push(item.duration);variant.caseIds.push(item.id);for(const size of[2,3])for(let start=0;start+size<=item.activities.length;start++){const sequence=item.activities.slice(start,start+size),key=sequence.join("\u001f");if(!motifs.has(key))motifs.set(key,{sequence,count:0,caseSet:new Set});const motif=motifs.get(key);motif.count++;motif.caseSet.add(item.id)}}
-    const stalls=[];cases.forEach(item=>{for(let i=1;i<item.events.length;i++){const before=item.events[i-1],after=item.events[i];if(before.time!=null&&after.time!=null)stalls.push({caseId:item.id,from:before.activity,to:after.activity,gap:after.time-before.time})}});
-    return{cases,nodes:[...nodes.values()].map(node=>({...node,avgPosition:median(node.positions)??0})).sort((a,b)=>b.count-a.count),edges:[...edges.values()].sort((a,b)=>b.count-a.count),variants:[...variants.values()].map(variant=>({...variant,medianDuration:median(variant.durations)})).sort((a,b)=>b.count-a.count||a.path.join(" → ").localeCompare(b.path.join(" → "))),motifs:[...motifs.values()].map(motif=>({sequence:motif.sequence,count:motif.count,cases:motif.caseSet.size})).sort((a,b)=>b.cases-a.cases||b.count-a.count),stalls:stalls.sort((a,b)=>b.gap-a.gap),entropy:positionsFromCases(cases).sort((a,b)=>b.entropy-a.entropy||b.branches-a.branches),summary:{events:events.length,cases:cases.length,variants:variants.size,errors:cases.reduce((sum,item)=>sum+item.errorCount,0),failedCases:cases.filter(item=>item.errorCount>0).length,reworkCases:cases.filter(item=>new Set(item.activities).size<item.activities.length).length,immediateRepeats,medianDuration:median(cases.map(x=>x.duration)),successfulCases:cases.filter(item=>item.errorCount===0).length}};
+
+  function duration(ms) {
+    if (ms == null || !Number.isFinite(ms)) return "—";
+    if (ms < 1000) return `${Math.round(ms)} мс`;
+    const seconds = Math.round(ms / 1000);
+    if (seconds < 60) return `${seconds} с`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} м ${seconds % 60} с`;
+    return `${Math.floor(seconds / 3600)} ч ${Math.floor(seconds % 3600 / 60)} м`;
   }
-  function mermaid(model,nodeLimit=12,edgeLimit=25){const selected=model.nodes.slice(0,nodeLimit),names=new Set(selected.map(x=>x.activity)),ids=new Map(selected.map((node,index)=>[node.activity,`n${index}`])),lines=["flowchart LR"];selected.forEach(node=>lines.push(`  ${ids.get(node.activity)}["${node.activity.replace(/["\[\]]/g,"'")}<br/>${node.count}"]`));model.edges.filter(edge=>names.has(edge.from)&&names.has(edge.to)).slice(0,edgeLimit).forEach(edge=>lines.push(`  ${ids.get(edge.from)} -->|${edge.count}| ${ids.get(edge.to)}`));selected.filter(node=>node.errors).forEach(node=>lines.push(`  style ${ids.get(node.activity)} fill:#633,stroke:#c66,color:#fff`));return lines.join("\n")+"\n"}
-  function markdown(model){const lines=["# Process mining · Trace Lens","","| Показатель | Значение |","|---|---:|",`| События | ${model.summary.events} |`,`| Случаи | ${model.summary.cases} |`,`| Варианты | ${model.summary.variants} |`,`| Повторная работа | ${model.summary.reworkCases} случаев |`,`| Ошибки | ${model.summary.errors} |`,"","## Частые варианты","| Маршрут | Случаи | Успешно | Медиана |","|---|---:|---:|---:|"];model.variants.slice(0,20).forEach(item=>lines.push(`| ${item.path.join(" → ")} | ${item.count} | ${item.count?Math.round(item.success/item.count*100):0}% | ${duration(item.medianDuration)} |`));return lines.join("\n")+"\n"}
-  return Object.freeze({parseCSV,analyze,mermaid,markdown,duration,median});
+
+  function calendarTime(year, month, day, time = "") {
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+      return null;
+    }
+    const isoDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const parsed = Date.parse(time ? `${isoDate}T${time}` : isoDate);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+
+  function parseTime(value) {
+    if (value == null || value === "") return null;
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return value < 1e11 ? value * 1000 : value;
+    }
+    const text = String(value).trim();
+    const dotted = text.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:[ T](\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?))?$/);
+    if (dotted) {
+      return calendarTime(Number(dotted[3]), Number(dotted[2]), Number(dotted[1]), dotted[4] ?? "");
+    }
+    const compact = text.match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (compact) {
+      return calendarTime(Number(compact[1]), Number(compact[2]), Number(compact[3]));
+    }
+    const numeric = Number(value);
+    if (Number.isFinite(numeric) && text !== "") {
+      return numeric < 1e11 ? numeric * 1000 : numeric;
+    }
+    const parsed = Date.parse(text);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+
+  function statusOf(value) {
+    const status = String(value ?? "").trim().toLowerCase();
+    if (/^(?:not|non)[\s_-]/.test(status)) return "info";
+    if (/(?:^|[\s_:-])(error|failed|failure|fail|exception|timeout|ошиб\w*|отказ\w*|сбой\w*)(?:$|[\s_:-])/i.test(status)) return "error";
+    if (/(?:^|[\s_:-])(success|successful|complete|completed|done|ok|passed|pass|успех\w*|готов\w*)(?:$|[\s_:-])/i.test(status)) return "success";
+    return "info";
+  }
+
+  function parseCSVRows(source, delimiter) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let quoted = false;
+    let line = 1;
+    let sourceLine = 1;
+
+    for (let index = 0; index < source.length; index++) {
+      const char = source[index];
+      if (quoted) {
+        if (char === '"' && source[index + 1] === '"') {
+          field += '"';
+          index++;
+        } else if (char === '"') {
+          quoted = false;
+        } else {
+          field += char;
+          if (char === "\n" || char === "\r") {
+            if (char === "\r" && source[index + 1] === "\n") {
+              field += "\n";
+              index++;
+            }
+            line++;
+          }
+        }
+      } else if (char === '"') {
+        quoted = true;
+      } else if (char === delimiter) {
+        row.push(field);
+        field = "";
+      } else if (char === "\n" || char === "\r") {
+        if (char === "\r" && source[index + 1] === "\n") index++;
+        row.push(field);
+        rows.push({ cells: row, sourceLine });
+        row = [];
+        field = "";
+        line++;
+        sourceLine = line;
+      } else {
+        field += char;
+      }
+    }
+    row.push(field);
+    rows.push({ cells: row, sourceLine });
+    return rows;
+  }
+
+  function parseCSV(text) {
+    const source = String(text).replace(/^\uFEFF/, "");
+    const firstLine = source.split(/\r?\n/, 1)[0];
+    const delimiter = [",", ";", "\t"].sort((a, b) => {
+      return firstLine.split(b).length - firstLine.split(a).length;
+    })[0];
+    const nonempty = parseCSVRows(source, delimiter)
+      .filter(row => row.cells.some(cell => cell.trim()));
+    if (!nonempty.length) return [];
+
+    const headers = nonempty[0].cells.map(header => header.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+    const findColumn = names => {
+      for (const name of names) {
+        const index = headers.indexOf(name);
+        if (index >= 0) return index;
+      }
+      return -1;
+    };
+    const caseIndex = findColumn(["case", "case_id", "caseid", "process", "process_id", "trace", "trace_id", "session", "turn", "turnid"]);
+    const activityIndex = findColumn(["activity", "event", "event_name", "name", "action", "step", "task"]);
+    const timeIndex = findColumn(["timestamp", "datetime", "created_at", "time"]);
+    const dateIndex = findColumn(["date"]);
+    const resourceIndex = findColumn(["resource", "tool", "agent", "actor", "role"]);
+    const statusIndex = findColumn(["status", "state", "result", "outcome"]);
+    if (activityIndex < 0) throw new Error("В CSV не найдена колонка activity/event/name");
+
+    return nonempty.slice(1).map((row, index) => {
+      const cells = row.cells;
+      const date = dateIndex >= 0 ? cells[dateIndex]?.trim() : "";
+      const time = timeIndex >= 0 ? cells[timeIndex]?.trim() : "";
+      const timeValue = date && time && dateIndex !== timeIndex ? `${date} ${time}` : time || date;
+      return {
+        caseId: (caseIndex >= 0 ? cells[caseIndex] : "default")?.trim() || "default",
+        activity: (cells[activityIndex] ?? "").trim(),
+        resource: resourceIndex >= 0 ? (cells[resourceIndex] ?? "").trim() : "",
+        status: statusOf(statusIndex >= 0 ? cells[statusIndex] : ""),
+        time: timeValue ? parseTime(timeValue) : null,
+        order: index + 1,
+        sourceLine: row.sourceLine
+      };
+    }).filter(event => event.activity);
+  }
+
+  function positionsFromCases(cases) {
+    const outgoing = new Map();
+    cases.forEach(item => {
+      for (let index = 0; index < item.activities.length - 1; index++) {
+        const from = item.activities[index];
+        const to = item.activities[index + 1];
+        if (!outgoing.has(from)) outgoing.set(from, new Map());
+        const targets = outgoing.get(from);
+        targets.set(to, (targets.get(to) ?? 0) + 1);
+      }
+    });
+
+    return [...outgoing.entries()].map(([activity, targets]) => {
+      const total = [...targets.values()].reduce((a, b) => a + b, 0);
+      let entropy = 0;
+      for (const count of targets.values()) {
+        const probability = count / total;
+        entropy -= probability * Math.log2(probability);
+      }
+      return { activity, entropy, branches: targets.size, total };
+    });
+  }
+
+  function compareTimedEvents(a, b) {
+    return a.time - b.time || a.order - b.order;
+  }
+
+  function buildCase(id, items) {
+    const completeTimes = items.every(event => event.time != null);
+    items.sort(completeTimes ? compareTimedEvents : (a, b) => a.order - b.order);
+    const times = items.map(event => event.time).filter(Number.isFinite);
+    const activities = items.map(event => event.activity);
+    let firstTime = null;
+    let lastTime = null;
+    for (const time of times) {
+      firstTime = firstTime == null ? time : Math.min(firstTime, time);
+      lastTime = lastTime == null ? time : Math.max(lastTime, time);
+    }
+    return {
+      id,
+      events: items,
+      activities,
+      errorCount: items.filter(event => event.status === "error" && event.countsAsError !== false).length,
+      duration: times.length > 1 ? lastTime - firstTime : null,
+      variant: activities.join("\u001f")
+    };
+  }
+
+  function buildCases(events) {
+    const grouped = new Map();
+    events.forEach((event, index) => {
+      const item = { ...event, order: event.order ?? index };
+      if (!grouped.has(item.caseId)) grouped.set(item.caseId, []);
+      grouped.get(item.caseId).push(item);
+    });
+    return [...grouped.entries()]
+      .map(([id, items]) => buildCase(id, items))
+      .sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+  }
+
+  function collectActivity(item, activity, index, nodes, edges) {
+    if (!nodes.has(activity)) {
+      nodes.set(activity, { activity, count: 0, errors: 0, positions: [] });
+    }
+    const node = nodes.get(activity);
+    node.count++;
+    node.positions.push(item.activities.length > 1 ? index / (item.activities.length - 1) : 0);
+    if (item.events[index].status === "error") node.errors++;
+    if (index === 0) return 0;
+
+    const from = item.activities[index - 1];
+    const key = `${from}\u001f${activity}`;
+    if (!edges.has(key)) edges.set(key, { from, to: activity, count: 0 });
+    edges.get(key).count++;
+    return from === activity ? 1 : 0;
+  }
+
+  function collectVariant(item, variants) {
+    if (!variants.has(item.variant)) {
+      variants.set(item.variant, {
+        path: item.activities,
+        count: 0,
+        success: 0,
+        durations: [],
+        caseIds: []
+      });
+    }
+    const variant = variants.get(item.variant);
+    variant.count++;
+    if (item.errorCount === 0) variant.success++;
+    if (item.duration != null) variant.durations.push(item.duration);
+    variant.caseIds.push(item.id);
+  }
+
+  function collectMotifs(item, motifs) {
+    for (const size of [2, 3]) {
+      for (let start = 0; start + size <= item.activities.length; start++) {
+        const sequence = item.activities.slice(start, start + size);
+        const key = sequence.join("\u001f");
+        if (!motifs.has(key)) motifs.set(key, { sequence, count: 0, caseSet: new Set() });
+        const motif = motifs.get(key);
+        motif.count++;
+        motif.caseSet.add(item.id);
+      }
+    }
+  }
+
+  function collectStalls(cases) {
+    const stalls = [];
+    cases.forEach(item => {
+      for (let index = 1; index < item.events.length; index++) {
+        const before = item.events[index - 1];
+        const after = item.events[index];
+        if (before.time != null && after.time != null) {
+          stalls.push({
+            caseId: item.id,
+            from: before.activity,
+            to: after.activity,
+            gap: after.time - before.time
+          });
+        }
+      }
+    });
+    return stalls.sort((a, b) => b.gap - a.gap);
+  }
+
+  function analyze(events) {
+    const cases = buildCases(events);
+    const nodes = new Map();
+    const edges = new Map();
+    const variants = new Map();
+    const motifs = new Map();
+    let immediateRepeats = 0;
+
+    for (const item of cases) {
+      item.activities.forEach((activity, index) => {
+        immediateRepeats += collectActivity(item, activity, index, nodes, edges);
+      });
+      collectVariant(item, variants);
+      collectMotifs(item, motifs);
+    }
+
+    return {
+      cases,
+      nodes: [...nodes.values()]
+        .map(node => ({ ...node, avgPosition: median(node.positions) ?? 0 }))
+        .sort((a, b) => b.count - a.count),
+      edges: [...edges.values()].sort((a, b) => b.count - a.count),
+      variants: [...variants.values()]
+        .map(variant => ({ ...variant, medianDuration: median(variant.durations) }))
+        .sort((a, b) => b.count - a.count || a.path.join(" → ").localeCompare(b.path.join(" → "))),
+      motifs: [...motifs.values()]
+        .map(motif => ({ sequence: motif.sequence, count: motif.count, cases: motif.caseSet.size }))
+        .sort((a, b) => b.cases - a.cases || b.count - a.count),
+      stalls: collectStalls(cases),
+      entropy: positionsFromCases(cases).sort((a, b) => b.entropy - a.entropy || b.branches - a.branches),
+      summary: {
+        events: events.length,
+        cases: cases.length,
+        variants: variants.size,
+        errors: cases.reduce((sum, item) => sum + item.errorCount, 0),
+        failedCases: cases.filter(item => item.errorCount > 0).length,
+        reworkCases: cases.filter(item => new Set(item.activities).size < item.activities.length).length,
+        immediateRepeats,
+        medianDuration: median(cases.map(item => item.duration)),
+        successfulCases: cases.filter(item => item.errorCount === 0).length
+      }
+    };
+  }
+
+  function mermaid(model, nodeLimit = 12, edgeLimit = 25) {
+    const selected = model.nodes.slice(0, nodeLimit);
+    const names = new Set(selected.map(node => node.activity));
+    const ids = new Map(selected.map((node, index) => [node.activity, `n${index}`]));
+    const lines = ["flowchart LR"];
+    selected.forEach(node => {
+      const label = node.activity.replace(/["\[\]]/g, "'");
+      lines.push(`  ${ids.get(node.activity)}["${label}<br/>${node.count}"]`);
+    });
+    model.edges
+      .filter(edge => names.has(edge.from) && names.has(edge.to))
+      .slice(0, edgeLimit)
+      .forEach(edge => lines.push(`  ${ids.get(edge.from)} -->|${edge.count}| ${ids.get(edge.to)}`));
+    selected.filter(node => node.errors).forEach(node => {
+      lines.push(`  style ${ids.get(node.activity)} fill:#633,stroke:#c66,color:#fff`);
+    });
+    return lines.join("\n") + "\n";
+  }
+
+  function markdown(model) {
+    const lines = [
+      "# Process mining · Trace Lens",
+      "",
+      "| Показатель | Значение |",
+      "|---|---:|",
+      `| События | ${model.summary.events} |`,
+      `| Случаи | ${model.summary.cases} |`,
+      `| Варианты | ${model.summary.variants} |`,
+      `| Повторная работа | ${model.summary.reworkCases} случаев |`,
+      `| Ошибки | ${model.summary.errors} |`,
+      "",
+      "## Частые варианты",
+      "| Маршрут | Случаи | Успешно | Медиана |",
+      "|---|---:|---:|---:|"
+    ];
+    model.variants.slice(0, 20).forEach(item => {
+      const success = item.count ? Math.round(item.success / item.count * 100) : 0;
+      lines.push(`| ${item.path.join(" → ")} | ${item.count} | ${success}% | ${duration(item.medianDuration)} |`);
+    });
+    return lines.join("\n") + "\n";
+  }
+
+  return Object.freeze({ parseCSV, analyze, mermaid, markdown, duration, median });
 })();
 </script>
 
 <script id="ui">
-(()=>{
-const $=id=>document.getElementById(id);
-const {parseJsonl,analyzeEvents,filterEvents,analyzeFrequency,duration}=TraceLensCore;
-const number=new Intl.NumberFormat("ru-RU");
-const state={events:[],stats:null,filtered:[],shown:100,activeTab:"overview",frequency:null,frequencyType:"all",processEvents:[],processModel:null,activeCase:null,activeVariant:null};
-const labels={message:"Сообщение",reasoning:"Рассуждение",tool:"Инструмент",request:"Запрос",compaction:"Сжатие",usage:"Ресурсы",system:"Система",error:"Ошибка"};
-function status(text,isError=false){$("status").textContent=text;$("status").classList.toggle("error-text",isError)}
-function currentFilters(){return{query:$("query").value,category:$("category").value,turn:$("turn").value,tool:$("tool").value,errorsOnly:$("errors-only").checked,repeatsOnly:$("repeats-only").checked}}
-function syncTheme(){const light=document.documentElement.dataset.theme==="light";$("theme").textContent=light?"Тёмная тема":"Светлая тема";$("theme").setAttribute("aria-pressed",String(light))}
-$("theme").addEventListener("click",()=>{const theme=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=theme;try{localStorage.setItem("trace-lens.theme",theme)}catch{}syncTheme()});
-function switchTab(name){state.activeTab=name;document.querySelectorAll(".tab").forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active))});document.querySelectorAll(".tab-page").forEach(page=>page.hidden=page.id!==name);if(name==="frequency")updateFrequency()}
-document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.tab)));
-function fillSelect(id,values,first){const select=$(id);select.replaceChildren(new Option(first,"all"));values.forEach(value=>select.append(new Option(value,value)))}
-function richFromProcessEvents(events){return events.map((event,index)=>{const line=event.sourceLine??index+1,text=[event.activity,event.resource,event.status].filter(Boolean).join(" · "),category=event.status==="error"?"error":"system";return{id:`${line}:${index}`,line,time:event.time,type:"process.event",category,title:event.activity,text,turnId:event.caseId,toolName:event.resource||null,callId:null,operation:null,speaker:null,isError:event.status==="error",parseError:false,repeat:0,linkedResult:null,raw:event,searchable:[line,event.activity,event.caseId,event.resource,event.status].join("\n").toLocaleLowerCase()}})}
-function processActivity(event){if(event.category==="reasoning")return"Рассуждение";if(event.category==="request")return"Запрос модели";if(event.category==="compaction")return"Сжатие контекста";if(event.operation==="call")return`Инструмент: ${event.toolName??"?"}`;if(event.operation==="result")return`Результат: ${event.toolName??"?"}`;if(event.category==="message")return event.speaker==="user"?"Вход: user":event.speaker==="assistant"?"Ответ":"Сообщение";if(event.isError)return"Ошибка";return event.title||"Событие"}
-function processFromRichEvents(events){
-  const nextTurns=new Array(events.length).fill(null);let nextTurn=null;
-  for(let index=events.length-1;index>=0;index--){const turn=events[index].turnId;if(turn!=null)nextTurn=String(turn);nextTurns[index]=nextTurn}
-  const callCases=new Map();
-  for(const event of events){if(event.raw?.type!=="agent.message.appended"&&event.operation==="call"&&event.callId&&event.turnId!=null)callCases.set(event.callId,String(event.turnId))}
-  const seen=new Set,out=[];
-  for(let index=0;index<events.length;index++){
-    const event=events[index],raw=event.raw??{};
-    if(event.parseError||raw.type==="agent.message.appended")continue;
-    if(!["reasoning","message","tool","request","compaction"].includes(event.category)&&!event.isError)continue;
-    let caseId=event.turnId;
-    if(caseId==null&&event.operation==="result"&&event.callId)caseId=callCases.get(event.callId)??null;
-    if(raw.type==="llm.request"&&raw.turnStep)caseId=String(raw.turnStep).split(".")[0];
-    if(raw.type==="context.append_message")caseId=nextTurns[index]??caseId;
-    const caseKey=String(caseId??"global"),activity=processActivity(event),key=[caseKey,activity,event.text,event.time,event.operation].join("\u0000");
-    if(seen.has(key))continue;seen.add(key);
-    out.push({caseId:caseKey,activity,resource:event.toolName??event.speaker??"",status:event.isError?"error":event.operation==="result"?"success":"info",time:event.time,order:out.length+1,sourceLine:event.line});
+(() => {
+  const $ = id => document.getElementById(id);
+  const { parseJsonl, analyzeEvents, filterEvents, analyzeFrequency, duration } = TraceLensCore;
+  const number = new Intl.NumberFormat("ru-RU");
+  const state = {
+    events: [],
+    stats: null,
+    filtered: [],
+    shown: 100,
+    activeTab: "overview",
+    frequency: null,
+    frequencyType: "all",
+    processEvents: [],
+    processModel: null,
+    activeCase: null,
+    activeVariant: null
+  };
+  const labels = {
+    message: "Сообщение",
+    reasoning: "Рассуждение",
+    tool: "Инструмент",
+    request: "Запрос",
+    compaction: "Сжатие",
+    usage: "Ресурсы",
+    system: "Система",
+    error: "Ошибка"
+  };
+
+  function status(text, isError = false) {
+    $("status").textContent = text;
+    $("status").classList.toggle("error-text", isError);
   }
-  return out;
-}
-function loadFile(file){if(!file)return;if(file.size>100*1024*1024){status("Файл больше 100 МБ. Разделите его на части.",true);return}status(`Читаю ${file.name}…`);file.text().then(text=>loadTrace(text,file.name)).catch(error=>status(`Не удалось прочитать файл: ${error.message}`,true))}
-function loadTrace(text,name){const trimmed=text.trim(),isCSV=/\.csv$/i.test(name)||(!trimmed.startsWith("{")&&!trimmed.startsWith("["));let parsed;if(isCSV){state.processEvents=ProcessLensCore.parseCSV(text);state.events=richFromProcessEvents(state.processEvents);parsed={validLines:state.processEvents.length,invalid:[]}}else{parsed=parseJsonl(text);state.events=parsed.events;state.processEvents=processFromRichEvents(state.events)}state.stats=analyzeEvents(state.events);state.processModel=ProcessLensCore.analyze(state.processEvents);state.filtered=state.events;state.shown=Number($("batch").value);state.frequency=null;state.activeCase=null;state.activeVariant=null;$("variant-query").value="";$("case-query").value="";$("app").hidden=state.events.length===0;const turns=[...new Set(state.events.filter(event=>event.turnId!=null).map(event=>String(event.turnId)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));const tools=[...new Set(state.events.map(event=>event.toolName).filter(Boolean))].sort();fillSelect("turn",turns,"Все ходы");fillSelect("tool",tools,"Все инструменты");resetFilters(false);renderOverview();refreshEvents();renderProcessMap();renderProcessVariants();renderProcessCases();updateFrequency();status(`${name}: ${number.format(parsed.validLines)} валидных строк; ошибок разбора: ${parsed.invalid.length}.`,parsed.validLines===0);switchTab("overview")}
-function renderOverview(){const stats=state.stats;const metrics=[["События",stats.events],["Рассуждения",stats.reasoning],["Вызовы",stats.calls],["Результаты",stats.results],["Ходы",stats.turns],["Запросы",stats.requests],["Повторные вызовы",stats.repeats],["Ошибки",stats.errors],["Длительность",duration(stats.duration)]];const container=$("metrics");container.replaceChildren(...metrics.map(([label,value])=>{const card=document.createElement("article");card.className=`metric${label==="Ошибки"?" bad":""}`;const name=document.createElement("span");name.textContent=label;const strong=document.createElement("b");strong.textContent=typeof value==="number"?number.format(value):value;card.append(name,strong);return card}));const rows=[...state.stats.tools.entries()].sort((a,b)=>b[1].calls-a[1].calls);const max=Math.max(1,...rows.map(([,tool])=>tool.calls));const body=$("tools-body");if(!rows.length){const row=document.createElement("tr");const cell=document.createElement("td");cell.colSpan=4;cell.className="empty";cell.textContent="Вызовов инструментов не найдено.";row.append(cell);body.replaceChildren(row);return}body.replaceChildren(...rows.map(([name,tool])=>{const row=document.createElement("tr");const label=document.createElement("td");label.className="object";label.textContent=name;const calls=document.createElement("td");calls.className="count bar";calls.style.setProperty("--bar",`${tool.calls/max*100}%`);calls.textContent=number.format(tool.calls);const errors=document.createElement("td");errors.className="count";errors.textContent=tool.errors?number.format(tool.errors):"—";const repeats=document.createElement("td");repeats.className="count";repeats.textContent=tool.repeats?number.format(tool.repeats):"—";row.append(label,calls,errors,repeats);return row}))}
-function resetFilters(render=true){$("query").value="";$("category").value="all";$("turn").value="all";$("tool").value="all";$("errors-only").checked=false;$("repeats-only").checked=false;$("line").value="";state.shown=Number($("batch").value);if(render)refreshEvents()}
-function refreshEvents(){state.filtered=filterEvents(state.events,currentFilters());state.shown=Number($("batch").value);renderEvents();if($("frequency-filtered").checked)updateFrequency()}
-function formatAbsolute(time){if(time==null)return"—";const date=new Date(time);return Number.isNaN(date.getTime())?"—":date.toLocaleString("ru-RU")}
-function relativeTime(time){return time!=null&&state.stats?.firstTime!=null?`+${duration(time-state.stats.firstTime)}`:"—"}
-function appendTextCell(parent,text,className=""){const element=document.createElement("span");element.className=className;element.textContent=text;parent.append(element);return element}
-function eventDetails(event){const details=document.createElement("details");details.className=`event ${event.category}${event.isError?" is-error":""}`;details.dataset.id=event.id;const summary=document.createElement("summary");appendTextCell(summary,`#${event.line}`,"event-line");appendTextCell(summary,labels[event.category]??event.category,"badge");appendTextCell(summary,event.title,"event-title");if(event.repeat>1)appendTextCell(summary,`повтор ${event.repeat}`,"repeat");const preview=appendTextCell(summary,event.text.replace(/\s+/g," ").trim()||"(без текста)","event-preview");preview.title=event.text;appendTextCell(summary,relativeTime(event.time),"event-time");summary.title=`${formatAbsolute(event.time)} · исходная строка ${event.line}`;details.append(summary);const body=document.createElement("div");body.className="event-body";const copy=document.createElement("button");copy.className="button copy-button";copy.type="button";copy.dataset.copy=event.id;copy.textContent="Копировать текст";body.append(copy);let text=event.text||"(без текстового содержимого)";if(event.linkedResult){const marker=`\n\n— Результат${event.durationMs!=null?` через ${duration(event.durationMs)}`:""} —\n`;text=`${text}${marker}${event.linkedResult.text}`}const pre=document.createElement("pre");pre.textContent=text.length>20000?`${text.slice(0,20000)}\n\n… сокращено: ${number.format(text.length)} символов`:text;pre.id=`text-${event.id}`;body.append(pre);const rawDetails=document.createElement("details");const rawSummary=document.createElement("summary");rawSummary.textContent="Исходная запись JSON";const raw=document.createElement("pre");const rawText=TraceLensCore.textOf(event.raw);raw.textContent=rawText.length>50000?`${rawText.slice(0,50000)}\n\n… сокращено`:rawText;rawDetails.append(rawSummary,raw);body.append(rawDetails);details.append(body);return details}
-function renderEvents(){const visible=state.filtered.slice(0,state.shown);$("event-list").replaceChildren(...visible.map(eventDetails));$("event-count").textContent=`Показано ${number.format(visible.length)} из ${number.format(state.filtered.length)} событий; всего в файле: ${number.format(state.events.length)}.`;$("more").hidden=state.shown>=state.filtered.length;$("more").disabled=$("more").hidden}
-$("more").addEventListener("click",()=>{state.shown+=Number($("batch").value);renderEvents()});
-function jumpToLine(){const line=Number($("line").value);if(!Number.isInteger(line)||line<1){status("Введите положительный номер строки.",true);return}let index=state.filtered.findIndex(event=>event.line===line);if(index<0){resetFilters();index=state.filtered.findIndex(event=>event.line===line)}if(index<0){status(`Строка ${line} не найдена.`,true);return}state.shown=Math.max(state.shown,index+1);renderEvents();const event=state.filtered[index];const details=$("event-list").querySelector(`[data-id="${event.id}"]`);if(details){details.open=true;details.scrollIntoView({block:"center"});details.querySelector("summary").focus()}switchTab("events");status(`Открыта строка ${line}.`)}
-function selectForManualCopy(pre){const range=document.createRange();range.selectNodeContents(pre);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);status("Текст события выделен. Нажмите Ctrl+C.")}
-$("event-list").addEventListener("click",async event=>{const button=event.target.closest("[data-copy]");if(!button)return;const source=state.events.find(item=>item.id===button.dataset.copy);if(!source)return;let text=source.text;if(source.linkedResult)text=`${text}\n\nРезультат:\n${source.linkedResult.text}`;let canWrite=Boolean(navigator.clipboard?.writeText);if(canWrite&&navigator.permissions?.query){try{canWrite=(await navigator.permissions.query({name:"clipboard-write"})).state==="granted"}catch{canWrite=false}}if(canWrite){try{await navigator.clipboard.writeText(text);button.textContent="Скопировано";setTimeout(()=>button.textContent="Копировать текст",1200);return}catch{}}selectForManualCopy($(`text-${source.id}`));button.textContent="Выделено для Ctrl+C";setTimeout(()=>button.textContent="Копировать текст",2200)});
-function processCell(tag,text,className=""){const element=document.createElement(tag);element.textContent=text;if(className)element.className=className;return element}
-function processSvg(tag,attributes={}){const element=document.createElementNS("http://www.w3.org/2000/svg",tag);Object.entries(attributes).forEach(([key,value])=>element.setAttribute(key,value));return element}
-function renderProcessMap(){
-  const model=state.processModel,nodes=model.nodes.slice(0,12),names=new Set(nodes.map(x=>x.activity)),ranks=new Map();
-  const columnFor=activity=>activity.startsWith("Вход:")?0:activity==="Запрос модели"?1:activity==="Рассуждение"?2:activity.startsWith("Инструмент:")?3:activity.startsWith("Результат:")?4:5;
-  nodes.forEach(node=>{const rank=columnFor(node.activity);if(!ranks.has(rank))ranks.set(rank,[]);ranks.get(rank).push(node)});
-  const positions=new Map();let maxRows=1;
-  [...ranks.entries()].forEach(([rank,items])=>{items.sort((a,b)=>b.count-a.count);maxRows=Math.max(maxRows,items.length);items.forEach((node,index)=>positions.set(node.activity,{x:120+rank*240,y:65+index*100}))});
-  const columnCount=6,height=Math.max(220,maxRows*100+70),svg=processSvg("svg",{viewBox:`0 0 ${columnCount*240} ${height}`,role:"img","aria-label":"Карта процесса"}),defs=processSvg("defs"),marker=processSvg("marker",{id:"process-arrow",viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"6",markerHeight:"6",orient:"auto-start-reverse"});
-  marker.append(processSvg("path",{d:"M 0 0 L 10 5 L 0 10 z",fill:"var(--muted)"}));defs.append(marker);svg.append(defs);
-  const edges=model.edges.filter(edge=>names.has(edge.from)&&names.has(edge.to)).slice(0,25),max=Math.max(1,...edges.map(x=>x.count));
-  edges.forEach(edge=>{const a=positions.get(edge.from),b=positions.get(edge.to);if(!a||!b)return;let d;if(edge.from===edge.to)d=`M ${a.x+75} ${a.y-24} C ${a.x+75} ${a.y-75}, ${a.x-75} ${a.y-75}, ${a.x-75} ${a.y-24}`;else d=`M ${a.x+80} ${a.y} C ${(a.x+b.x)/2} ${a.y}, ${(a.x+b.x)/2} ${b.y}, ${b.x-80} ${b.y}`;const path=processSvg("path",{d,fill:"none",stroke:"var(--muted)","stroke-width":1+Math.sqrt(edge.count/max)*4,opacity:.72,"marker-end":"url(#process-arrow)"}),title=processSvg("title");title.textContent=`${edge.from} → ${edge.to}: ${edge.count}`;path.append(title);svg.append(path)});
-  nodes.forEach(node=>{const position=positions.get(node.activity),group=processSvg("g");group.append(processSvg("rect",{x:position.x-85,y:position.y-25,width:170,height:50,rx:9,fill:node.errors?"var(--accent-bg)":"var(--panel2)",stroke:node.errors?"var(--red)":"var(--accent)","stroke-width":node.errors?2:1}));const text=processSvg("text",{x:position.x,y:position.y-2,"text-anchor":"middle",fill:"var(--fg)","font-size":12});text.textContent=node.activity.length>23?node.activity.slice(0,22)+"…":node.activity;const count=processSvg("text",{x:position.x,y:position.y+15,"text-anchor":"middle",fill:"var(--muted)","font-size":10});count.textContent=`${node.count} событий${node.errors?` · ${node.errors} ошибок`:""}`;const title=processSvg("title");title.textContent=node.activity;group.append(text,count,title);svg.append(group)});
-  $("process-map").replaceChildren(svg);
-  $("transitions-body").replaceChildren(...model.edges.slice(0,30).map(edge=>{const row=document.createElement("tr");row.append(processCell("td",edge.from,"path"),processCell("td",edge.to,"path"),processCell("td",String(edge.count),"count"));return row}));
-}
-function renderProcessVariants(){const query=$("variant-query").value.toLocaleLowerCase(),rows=state.processModel.variants.filter(variant=>variant.path.join(" → ").toLocaleLowerCase().includes(query));$("variants-body").replaceChildren(...rows.map(variant=>{const row=document.createElement("tr");row.className="clickable";row.title="Показать случаи этого варианта";row.addEventListener("click",()=>{$("case-query").value=variant.path.join(" → ");state.activeVariant=variant.path.join("\u001f");state.activeCase=null;renderProcessCases();switchTab("cases")});row.append(processCell("td",variant.path.join(" → "),"path"),processCell("td",String(variant.count),"count"),processCell("td",`${Math.round(variant.success/variant.count*100)}%`,"count"),processCell("td",ProcessLensCore.duration(variant.medianDuration),"count"));return row}))}
-function renderProcessCases(){const query=$("case-query").value.toLocaleLowerCase(),rows=state.processModel.cases.filter(item=>state.activeVariant?item.variant===state.activeVariant:`${item.id} ${item.activities.join(" → ")}`.toLocaleLowerCase().includes(query));$("cases-body").replaceChildren(...rows.map(item=>{const row=document.createElement("tr");row.className="clickable";row.addEventListener("click",()=>{state.activeCase=item;renderProcessCaseDetail()});row.append(processCell("td",item.id),processCell("td",item.activities.join(" → "),"path"),processCell("td",String(item.events.length),"count"),processCell("td",String(item.errorCount),"count"),processCell("td",ProcessLensCore.duration(item.duration),"count"));return row}));renderProcessCaseDetail()}
-function renderProcessCaseDetail(){const container=$("case-detail"),item=state.activeCase;if(!item){container.hidden=true;container.replaceChildren();return}container.hidden=false;container.replaceChildren(processCell("h3",`Случай ${item.id}`));const timeline=document.createElement("div");timeline.className="timeline";item.events.forEach(event=>{const row=document.createElement("div");row.className=`timeline-row${event.status==="error"?" error-row":""}`;row.append(processCell("span",event.time!=null?new Date(event.time).toLocaleTimeString("ru-RU"):`строка ${event.sourceLine}`),processCell("span",event.activity,"path"),processCell("span",event.status,"muted"));timeline.append(row)});container.append(timeline)}
-function downloadProcess(name,text,type){const blob=new Blob([text],{type}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function updateFrequency(){if(!state.events.length){state.frequency=null;renderFrequency();return}const scope=$("frequency-scope").value;const merge=$("merge").checked;const source=$("frequency-filtered").checked?state.filtered:state.events;state.frequency=analyzeFrequency(source,scope,merge);renderFrequency()}
-function renderFrequency(){const analysis=state.frequency;const type=state.frequencyType;const query=$("frequency-query").value.toLocaleLowerCase().trim();const limit=$("frequency-limit").value==="all"?Infinity:Number($("frequency-limit").value);const all=analysis?analysis.items.filter(item=>(type==="all"||item.type===type)&&(!query||item.value.includes(query)||item.forms.some(form=>form.value.includes(query)))):[];const shown=all.slice(0,limit);const total=analysis?Object.values(analysis.totals).reduce((a,b)=>a+b,0):0;$("frequency-summary").textContent=analysis?`Событий в источнике: ${number.format(analysis.sourceEvents)} · объектов: ${number.format(total)} · уникальных: ${number.format(analysis.uniqueTotal)} · после фильтра: ${number.format(all.length)} · показано: ${number.format(shown.length)}`:"Сначала загрузите файл.";const body=$("frequency-body");const max=Math.max(1,...shown.map(item=>item.count));body.replaceChildren(...shown.map(item=>{const row=document.createElement("tr");const object=document.createElement("td");object.className="object";const value=document.createElement("span");value.textContent=item.value;if(item.type==="sign")value.title=`Unicode: U+${item.value.codePointAt(0).toString(16).toUpperCase().padStart(4,"0")}`;object.append(value);if($("merge").checked&&item.type==="word"&&item.forms.length){const forms=document.createElement("span");forms.className="forms";forms.textContent=item.forms.map(form=>`${form.value} ×${form.count}`).join(", ");object.append(forms)}const count=document.createElement("td");count.className="count bar";count.style.setProperty("--bar",`${item.count/max*100}%`);count.textContent=number.format(item.count);row.append(object,count);return row}));const empty=$("frequency-empty");empty.hidden=shown.length>0;empty.textContent=analysis?.sourceEvents?"Нет объектов, соответствующих фильтрам.":"В выбранном источнике нет текста рассуждений."}
-$("frequency-scope").addEventListener("change",updateFrequency);$("merge").addEventListener("change",updateFrequency);$("frequency-filtered").addEventListener("change",updateFrequency);$("frequency-query").addEventListener("input",renderFrequency);$("frequency-limit").addEventListener("change",renderFrequency);$("frequency-type").addEventListener("change",()=>{state.frequencyType=$("frequency-type").value;renderFrequency()});document.querySelectorAll("[data-type]").forEach(button=>button.addEventListener("click",()=>{state.frequencyType=button.dataset.type;$("frequency-type").value=state.frequencyType;document.querySelectorAll("[data-type]").forEach(other=>other.classList.toggle("active",other===button));renderFrequency()}));
-$("process-json").addEventListener("click",()=>downloadProcess("trace-lens-process.json",JSON.stringify(state.processModel,null,2)+"\n","application/json;charset=utf-8"));$("process-markdown").addEventListener("click",()=>downloadProcess("trace-lens-process.md",ProcessLensCore.markdown(state.processModel),"text/markdown;charset=utf-8"));$("process-mermaid").addEventListener("click",()=>downloadProcess("trace-lens-process.mmd",ProcessLensCore.mermaid(state.processModel),"text/plain;charset=utf-8"));$("variant-query").addEventListener("input",renderProcessVariants);$("case-query").addEventListener("input",()=>{state.activeCase=null;state.activeVariant=null;renderProcessCases()});
-["query","category","turn","tool","errors-only","repeats-only"].forEach(id=>$(id).addEventListener(id==="query"?"input":"change",refreshEvents));$("batch").addEventListener("change",()=>{state.shown=Number($("batch").value);try{localStorage.setItem("trace-lens.batch",$("batch").value)}catch{}renderEvents()});$("reset").addEventListener("click",()=>resetFilters());$("jump").addEventListener("click",jumpToLine);$("line").addEventListener("keydown",event=>{if(event.key==="Enter")jumpToLine()});$("file").addEventListener("change",event=>loadFile(event.target.files[0]));["dragover","drop"].forEach(type=>$("drop").addEventListener(type,event=>{event.preventDefault();$("drop").classList.toggle("drag",type==="dragover");if(type==="drop")loadFile(event.dataTransfer.files[0])}));
-document.addEventListener("keydown",event=>{const target=event.target;const editing=target instanceof HTMLElement&&(target.matches("input,select,textarea")||target.isContentEditable);if(event.key==="/"&&!editing){event.preventDefault();switchTab("events");$("query").focus();$("query").select()}else if(event.key==="Escape"){resetFilters();$("query").blur()}else if(!editing&&(event.key==="j"||event.key==="k")){const rows=[...$("event-list").querySelectorAll("details>summary")];if(!rows.length)return;event.preventDefault();const current=rows.indexOf(document.activeElement);const next=Math.min(Math.max(0,current+(event.key==="j"?1:-1)),rows.length-1);rows[next].focus()}});
-try{const batch=localStorage.getItem("trace-lens.batch");if(["50","100","200"].includes(batch))$("batch").value=batch}catch{}state.shown=Number($("batch").value);syncTheme();
+
+  function currentFilters() {
+    return {
+      query: $("query").value,
+      category: $("category").value,
+      turn: $("turn").value,
+      tool: $("tool").value,
+      errorsOnly: $("errors-only").checked,
+      repeatsOnly: $("repeats-only").checked
+    };
+  }
+
+  function syncTheme() {
+    const light = document.documentElement.dataset.theme === "light";
+    $("theme").textContent = light ? "Тёмная тема" : "Светлая тема";
+    $("theme").setAttribute("aria-pressed", String(light));
+  }
+
+  function switchTab(name) {
+    state.activeTab = name;
+    document.querySelectorAll(".tab").forEach(button => {
+      const active = button.dataset.tab === name;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll(".tab-page").forEach(page => {
+      page.hidden = page.id !== name;
+    });
+    if (name === "frequency") updateFrequency();
+  }
+
+  function fillSelect(id, values, first) {
+    const select = $(id);
+    select.replaceChildren(new Option(first, "all"));
+    values.forEach(value => select.append(new Option(value, value)));
+  }
+
+  function richFromProcessEvents(events) {
+    return events.map((event, index) => {
+      const line = event.sourceLine ?? index + 1;
+      const text = [event.activity, event.resource, event.status].filter(Boolean).join(" · ");
+      const isError = event.status === "error";
+      return {
+        id: `${line}:${index}`,
+        line,
+        time: event.time,
+        type: "process.event",
+        category: isError ? "error" : "system",
+        title: event.activity,
+        text,
+        turnId: event.caseId,
+        toolName: event.resource || null,
+        callId: null,
+        operation: null,
+        speaker: null,
+        isError,
+        parseError: false,
+        repeat: 0,
+        linkedResult: null,
+        raw: event,
+        searchable: [line, event.activity, event.caseId, event.resource, event.status]
+          .join("\n").toLocaleLowerCase()
+      };
+    });
+  }
+
+  function processActivity(event) {
+    if (event.category === "reasoning") return "Рассуждение";
+    if (event.category === "request") return "Запрос модели";
+    if (event.category === "compaction") return "Сжатие контекста";
+    if (event.operation === "call") return `Инструмент: ${event.toolName ?? "?"}`;
+    if (event.operation === "result") return `Результат: ${event.toolName ?? "?"}`;
+    if (event.category === "message") {
+      return event.speaker === "user" ? "Вход: user" : event.speaker === "assistant" ? "Ответ" : "Сообщение";
+    }
+    if (event.isError) return "Ошибка";
+    return event.title || "Событие";
+  }
+
+  function processFromRichEvents(events) {
+    const nextTurns = new Array(events.length).fill(null);
+    let nextTurn = null;
+    for (let index = events.length - 1; index >= 0; index--) {
+      const turn = events[index].turnId;
+      if (turn != null) nextTurn = String(turn);
+      nextTurns[index] = nextTurn;
+    }
+
+    const callCases = new Map();
+    for (const event of events) {
+      const belongsToMessage = event.raw?.type === "agent.message.appended";
+      if (!belongsToMessage && event.operation === "call" && event.callId && event.turnId != null) {
+        callCases.set(event.callId, String(event.turnId));
+      }
+    }
+
+    const seen = new Set();
+    const processEvents = [];
+    for (let index = 0; index < events.length; index++) {
+      const event = events[index];
+      const raw = event.raw ?? {};
+      if (event.parseError || raw.type === "agent.message.appended") continue;
+      if (!["reasoning", "message", "tool", "request", "compaction"].includes(event.category) && !event.isError) continue;
+
+      let caseId = event.turnId;
+      if (caseId == null && event.operation === "result" && event.callId) {
+        caseId = callCases.get(event.callId) ?? null;
+      }
+      if (raw.type === "llm.request" && raw.turnStep) {
+        caseId = String(raw.turnStep).split(".")[0];
+      }
+      if (raw.type === "context.append_message") {
+        caseId = nextTurns[index] ?? caseId;
+      }
+
+      const caseKey = String(caseId ?? "global");
+      const activity = processActivity(event);
+      const key = [caseKey, activity, event.text, event.time, event.operation].join("\u0000");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      processEvents.push({
+        caseId: caseKey,
+        activity,
+        resource: event.toolName ?? event.speaker ?? "",
+        status: event.isError ? "error" : event.operation === "result" ? "success" : "info",
+        countsAsError: !(event.operation === "call" && event.linkedResult),
+        time: event.time,
+        order: processEvents.length + 1,
+        sourceLine: event.line
+      });
+    }
+    return processEvents;
+  }
+
+  function decodeTrace(buffer) {
+    try {
+      return { text: new TextDecoder("utf-8", { fatal: true }).decode(buffer), encoding: "UTF-8" };
+    } catch {
+      return { text: new TextDecoder("windows-1251").decode(buffer), encoding: "Windows-1251" };
+    }
+  }
+
+  async function loadFile(file) {
+    if (!file) return;
+    if (file.size > 100 * 1024 * 1024) {
+      status("Файл больше 100 МБ. Разделите его на части.", true);
+      return;
+    }
+    status(`Читаю ${file.name}…`);
+    try {
+      const { text, encoding } = decodeTrace(await file.arrayBuffer());
+      loadTrace(text, file.name);
+      if (encoding !== "UTF-8") {
+        status(`${$("status").textContent} Кодировка: ${encoding}.`);
+      }
+    } catch (error) {
+      status(`Не удалось прочитать файл: ${error.message}`, true);
+    }
+  }
+
+  function prepareTrace(text, name) {
+    const trimmed = text.trim();
+    if (trimmed.startsWith("[")) {
+      const records = JSON.parse(text);
+      if (!Array.isArray(records)) throw new Error("Ожидался массив JSON");
+      const parsed = parseJsonl(records.map(record => JSON.stringify(record)).join("\n"));
+      state.events = parsed.events;
+      state.processEvents = processFromRichEvents(state.events);
+      return parsed;
+    }
+
+    const firstLine = trimmed.split(/\r?\n/, 1)[0] ?? "";
+    const headers = firstLine.toLowerCase().split(/[,;\t]/).map(header => header.trim().replace(/[\s-]+/g, "_"));
+    const csvHeader = headers.some(header => ["activity", "event", "event_name", "name", "action", "step", "task"].includes(header));
+    const isCSV = /\.csv$/i.test(name) || (!/\.jsonl?$/i.test(name) && !trimmed.startsWith("{") && csvHeader);
+    if (isCSV) {
+      state.processEvents = ProcessLensCore.parseCSV(text);
+      state.events = richFromProcessEvents(state.processEvents);
+      return { validLines: state.processEvents.length, invalid: [] };
+    }
+    const parsed = parseJsonl(text);
+    state.events = parsed.events;
+    state.processEvents = processFromRichEvents(state.events);
+    return parsed;
+  }
+
+  function refreshFilterOptions() {
+    const turns = [...new Set(state.events
+      .filter(event => event.turnId != null)
+      .map(event => String(event.turnId)))]
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const tools = [...new Set(state.events.map(event => event.toolName).filter(Boolean))].sort();
+    fillSelect("turn", turns, "Все ходы");
+    fillSelect("tool", tools, "Все инструменты");
+  }
+
+  function loadTrace(text, name) {
+    const parsed = prepareTrace(text, name);
+    state.stats = analyzeEvents(state.events);
+    state.processModel = ProcessLensCore.analyze(state.processEvents);
+    state.filtered = state.events;
+    state.shown = Number($("batch").value);
+    state.frequency = null;
+    state.activeCase = null;
+    state.activeVariant = null;
+    $("variant-query").value = "";
+    $("case-query").value = "";
+    $("app").hidden = state.events.length === 0;
+
+    refreshFilterOptions();
+    resetFilters(false);
+    renderOverview();
+    refreshEvents();
+    renderProcessMap();
+    renderProcessVariants();
+    renderProcessCases();
+    updateFrequency();
+    status(`${name}: ${number.format(parsed.validLines)} валидных строк; ошибок разбора: ${parsed.invalid.length}.`, parsed.validLines === 0);
+    switchTab("overview");
+  }
+
+  function renderMetrics() {
+    const stats = state.stats;
+    const metrics = [
+      ["События", stats.events],
+      ["Рассуждения", stats.reasoning],
+      ["Вызовы", stats.calls],
+      ["Результаты", stats.results],
+      ["Ходы", stats.turns],
+      ["Запросы", stats.requests],
+      ["Повторные вызовы", stats.repeats],
+      ["Ошибки", stats.errors],
+      ["Длительность", duration(stats.duration)]
+    ];
+    $("metrics").replaceChildren(...metrics.map(([label, value]) => {
+      const card = document.createElement("article");
+      card.className = `metric${label === "Ошибки" ? " bad" : ""}`;
+      const name = processCell("span", label);
+      const strong = processCell("b", typeof value === "number" ? number.format(value) : value);
+      card.append(name, strong);
+      return card;
+    }));
+  }
+
+  function renderTools() {
+    const rows = [...state.stats.tools.entries()].sort((a, b) => b[1].calls - a[1].calls);
+    const max = Math.max(1, ...rows.map(([, tool]) => tool.calls));
+    if (!rows.length) {
+      const row = document.createElement("tr");
+      const cell = processCell("td", "Вызовов инструментов не найдено.", "empty");
+      cell.colSpan = 4;
+      row.append(cell);
+      $("tools-body").replaceChildren(row);
+      return;
+    }
+
+    $("tools-body").replaceChildren(...rows.map(([name, tool]) => {
+      const row = document.createElement("tr");
+      const label = processCell("td", name, "object");
+      const calls = processCell("td", number.format(tool.calls), "count bar");
+      calls.style.setProperty("--bar", `${tool.calls / max * 100}%`);
+      const errors = processCell("td", tool.errors ? number.format(tool.errors) : "—", "count");
+      const repeats = processCell("td", tool.repeats ? number.format(tool.repeats) : "—", "count");
+      row.append(label, calls, errors, repeats);
+      return row;
+    }));
+  }
+
+  function renderOverview() {
+    renderMetrics();
+    renderTools();
+  }
+
+  function resetFilters(render = true) {
+    $("query").value = "";
+    $("category").value = "all";
+    $("turn").value = "all";
+    $("tool").value = "all";
+    $("errors-only").checked = false;
+    $("repeats-only").checked = false;
+    $("line").value = "";
+    state.shown = Number($("batch").value);
+    if (render) refreshEvents();
+  }
+
+  function refreshEvents() {
+    state.filtered = filterEvents(state.events, currentFilters());
+    state.shown = Number($("batch").value);
+    renderEvents();
+    if ($("frequency-filtered").checked) updateFrequency();
+  }
+
+  function formatAbsolute(time) {
+    if (time == null) return "—";
+    const date = new Date(time);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("ru-RU");
+  }
+
+  function relativeTime(time) {
+    return time != null && state.stats?.firstTime != null ? `+${duration(time - state.stats.firstTime)}` : "—";
+  }
+
+  function appendTextCell(parent, text, className = "") {
+    const element = document.createElement("span");
+    element.className = className;
+    element.textContent = text;
+    parent.append(element);
+    return element;
+  }
+
+  function eventBody(event) {
+    const body = document.createElement("div");
+    body.className = "event-body";
+    const copy = processCell("button", "Копировать текст", "button copy-button");
+    copy.type = "button";
+    copy.dataset.copy = event.id;
+    body.append(copy);
+
+    let text = event.text || "(без текстового содержимого)";
+    if (event.linkedResult) {
+      const elapsed = event.durationMs != null ? ` через ${duration(event.durationMs)}` : "";
+      text = `${text}\n\n— Результат${elapsed} —\n${event.linkedResult.text}`;
+    }
+    const pre = processCell("pre", text.length > 20000
+      ? `${text.slice(0, 20000)}\n\n… сокращено: ${number.format(text.length)} символов`
+      : text);
+    pre.id = `text-${event.id}`;
+    body.append(pre);
+
+    const rawDetails = document.createElement("details");
+    const rawSummary = processCell("summary", "Исходная запись JSON");
+    const rawText = TraceLensCore.textOf(event.raw);
+    const raw = processCell("pre", rawText.length > 50000 ? `${rawText.slice(0, 50000)}\n\n… сокращено` : rawText);
+    rawDetails.append(rawSummary, raw);
+    body.append(rawDetails);
+    return body;
+  }
+
+  function eventDetails(event) {
+    const details = document.createElement("details");
+    details.className = `event ${event.category}${event.isError ? " is-error" : ""}`;
+    details.dataset.id = event.id;
+    const summary = document.createElement("summary");
+    appendTextCell(summary, `#${event.line}`, "event-line");
+    appendTextCell(summary, labels[event.category] ?? event.category, "badge");
+    appendTextCell(summary, event.title, "event-title");
+    if (event.repeat > 1) appendTextCell(summary, `повтор ${event.repeat}`, "repeat");
+    const preview = appendTextCell(summary, event.text.replace(/\s+/g, " ").trim() || "(без текста)", "event-preview");
+    preview.title = event.text;
+    appendTextCell(summary, relativeTime(event.time), "event-time");
+    summary.title = `${formatAbsolute(event.time)} · исходная строка ${event.line}`;
+    details.append(summary, eventBody(event));
+    return details;
+  }
+
+  function renderEvents() {
+    const visible = state.filtered.slice(0, state.shown);
+    $("event-list").replaceChildren(...visible.map(eventDetails));
+    $("event-count").textContent = `Показано ${number.format(visible.length)} из ${number.format(state.filtered.length)} событий; всего в файле: ${number.format(state.events.length)}.`;
+    $("more").hidden = state.shown >= state.filtered.length;
+    $("more").disabled = $("more").hidden;
+  }
+
+  function jumpToLine() {
+    const line = Number($("line").value);
+    if (!Number.isInteger(line) || line < 1) {
+      status("Введите положительный номер строки.", true);
+      return;
+    }
+    let index = state.filtered.findIndex(event => event.line === line);
+    if (index < 0 && !state.events.some(event => event.line === line)) {
+      status(`Строка ${line} не найдена.`, true);
+      return;
+    }
+    if (index < 0) {
+      resetFilters();
+      index = state.filtered.findIndex(event => event.line === line);
+    }
+    state.shown = Math.max(state.shown, index + 1);
+    renderEvents();
+    const event = state.filtered[index];
+    const details = $("event-list").querySelector(`[data-id="${event.id}"]`);
+    if (details) {
+      details.open = true;
+      details.scrollIntoView({ block: "center" });
+      details.querySelector("summary").focus();
+    }
+    switchTab("events");
+    status(`Открыта строка ${line}.`);
+  }
+
+  function selectForManualCopy(text, button) {
+    button.parentElement.querySelector(".manual-copy")?.remove();
+    const area = document.createElement("textarea");
+    area.className = "search manual-copy";
+    area.value = text;
+    area.readOnly = true;
+    area.rows = 4;
+    area.setAttribute("aria-label", "Полный текст для копирования");
+    button.after(area);
+    area.focus();
+    area.select();
+    status("Полный текст события выделен. Нажмите Ctrl+C.");
+  }
+
+  async function copyEvent(button) {
+    const source = state.events.find(item => item.id === button.dataset.copy);
+    if (!source) return;
+    let text = source.text;
+    if (source.linkedResult) text = `${text}\n\nРезультат:\n${source.linkedResult.text}`;
+    if (typeof navigator.clipboard?.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Скопировано";
+        setTimeout(() => button.textContent = "Копировать текст", 1200);
+        return;
+      } catch {
+        // Clipboard denial falls back to selecting the complete text.
+      }
+    }
+    selectForManualCopy(text, button);
+    button.textContent = "Выделено для Ctrl+C";
+    setTimeout(() => button.textContent = "Копировать текст", 2200);
+  }
+
+  function processCell(tag, text, className = "") {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+
+  function processSvg(tag, attributes = {}) {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+    return element;
+  }
+
+  function processColumn(activity) {
+    if (activity.startsWith("Вход:")) return 0;
+    if (activity === "Запрос модели") return 1;
+    if (activity === "Рассуждение") return 2;
+    if (activity.startsWith("Инструмент:")) return 3;
+    if (activity.startsWith("Результат:")) return 4;
+    return 5;
+  }
+
+  function layoutProcessNodes(nodes) {
+    const columns = new Map();
+    nodes.forEach(node => {
+      const column = processColumn(node.activity);
+      if (!columns.has(column)) columns.set(column, []);
+      columns.get(column).push(node);
+    });
+
+    const positions = new Map();
+    let maxRows = 1;
+    [...columns.entries()].forEach(([column, items]) => {
+      items.sort((a, b) => b.count - a.count);
+      maxRows = Math.max(maxRows, items.length);
+      items.forEach((node, index) => {
+        positions.set(node.activity, { x: 120 + column * 240, y: 65 + index * 100 });
+      });
+    });
+    return { positions, height: Math.max(220, maxRows * 100 + 70) };
+  }
+
+  function appendArrowDefinition(svg) {
+    const definitions = processSvg("defs");
+    const marker = processSvg("marker", {
+      id: "process-arrow",
+      viewBox: "0 0 10 10",
+      refX: "9",
+      refY: "5",
+      markerWidth: "6",
+      markerHeight: "6",
+      orient: "auto-start-reverse"
+    });
+    marker.append(processSvg("path", {
+      d: "M 0 0 L 10 5 L 0 10 z",
+      fill: "var(--muted)"
+    }));
+    definitions.append(marker);
+    svg.append(definitions);
+  }
+
+  function appendProcessEdge(svg, edge, positions, max) {
+    const from = positions.get(edge.from);
+    const to = positions.get(edge.to);
+    if (!from || !to) return;
+    const pathData = edge.from === edge.to
+      ? `M ${from.x + 75} ${from.y - 24} C ${from.x + 75} ${from.y - 75}, ${from.x - 75} ${from.y - 75}, ${from.x - 75} ${from.y - 24}`
+      : `M ${from.x + 80} ${from.y} C ${(from.x + to.x) / 2} ${from.y}, ${(from.x + to.x) / 2} ${to.y}, ${to.x - 80} ${to.y}`;
+    const path = processSvg("path", {
+      d: pathData,
+      fill: "none",
+      stroke: "var(--muted)",
+      "stroke-width": 1 + Math.sqrt(edge.count / max) * 4,
+      opacity: .72,
+      "marker-end": "url(#process-arrow)"
+    });
+    const title = processSvg("title");
+    title.textContent = `${edge.from} → ${edge.to}: ${edge.count}`;
+    path.append(title);
+    svg.append(path);
+  }
+
+  function appendProcessNode(svg, node, position) {
+    const group = processSvg("g");
+    group.append(processSvg("rect", {
+      x: position.x - 85,
+      y: position.y - 25,
+      width: 170,
+      height: 50,
+      rx: 9,
+      fill: node.errors ? "var(--accent-bg)" : "var(--panel2)",
+      stroke: node.errors ? "var(--red)" : "var(--accent)",
+      "stroke-width": node.errors ? 2 : 1
+    }));
+    const text = processSvg("text", {
+      x: position.x,
+      y: position.y - 2,
+      "text-anchor": "middle",
+      fill: "var(--fg)",
+      "font-size": 12
+    });
+    text.textContent = node.activity.length > 23 ? node.activity.slice(0, 22) + "…" : node.activity;
+    const count = processSvg("text", {
+      x: position.x,
+      y: position.y + 15,
+      "text-anchor": "middle",
+      fill: "var(--muted)",
+      "font-size": 10
+    });
+    count.textContent = `${node.count} событий${node.errors ? ` · ${node.errors} ошибок` : ""}`;
+    const title = processSvg("title");
+    title.textContent = node.activity;
+    group.append(text, count, title);
+    svg.append(group);
+  }
+
+  function renderTransitionTable(edges) {
+    $("transitions-body").replaceChildren(...edges.slice(0, 30).map(edge => {
+      const row = document.createElement("tr");
+      row.append(
+        processCell("td", edge.from, "path"),
+        processCell("td", edge.to, "path"),
+        processCell("td", String(edge.count), "count")
+      );
+      return row;
+    }));
+  }
+
+  function renderProcessMap() {
+    const model = state.processModel;
+    const nodes = model.nodes.slice(0, 12);
+    const names = new Set(nodes.map(node => node.activity));
+    const { positions, height } = layoutProcessNodes(nodes);
+    const svg = processSvg("svg", {
+      viewBox: `0 0 1440 ${height}`,
+      role: "img",
+      "aria-label": "Карта процесса"
+    });
+    appendArrowDefinition(svg);
+
+    const edges = model.edges.filter(edge => names.has(edge.from) && names.has(edge.to)).slice(0, 25);
+    const max = Math.max(1, ...edges.map(edge => edge.count));
+    edges.forEach(edge => appendProcessEdge(svg, edge, positions, max));
+    nodes.forEach(node => appendProcessNode(svg, node, positions.get(node.activity)));
+    $("process-map").replaceChildren(svg);
+    renderTransitionTable(model.edges);
+  }
+
+  function renderProcessVariants() {
+    const query = $("variant-query").value.toLocaleLowerCase();
+    const rows = state.processModel.variants.filter(variant => {
+      return variant.path.join(" → ").toLocaleLowerCase().includes(query);
+    });
+    $("variants-body").replaceChildren(...rows.map(variant => {
+      const row = document.createElement("tr");
+      row.className = "clickable";
+      row.title = "Показать случаи этого варианта";
+      row.addEventListener("click", () => {
+        $("case-query").value = variant.path.join(" → ");
+        state.activeVariant = variant.path.join("\u001f");
+        state.activeCase = null;
+        renderProcessCases();
+        switchTab("cases");
+      });
+      const success = Math.round(variant.success / variant.count * 100);
+      row.append(
+        processCell("td", variant.path.join(" → "), "path"),
+        processCell("td", String(variant.count), "count"),
+        processCell("td", `${success}%`, "count"),
+        processCell("td", ProcessLensCore.duration(variant.medianDuration), "count")
+      );
+      return row;
+    }));
+  }
+
+  function renderProcessCases() {
+    const query = $("case-query").value.toLocaleLowerCase();
+    const rows = state.processModel.cases.filter(item => {
+      if (state.activeVariant) return item.variant === state.activeVariant;
+      return `${item.id} ${item.activities.join(" → ")}`.toLocaleLowerCase().includes(query);
+    });
+    $("cases-body").replaceChildren(...rows.map(item => {
+      const row = document.createElement("tr");
+      row.className = "clickable";
+      row.addEventListener("click", () => {
+        state.activeCase = item;
+        renderProcessCaseDetail();
+      });
+      row.append(
+        processCell("td", item.id),
+        processCell("td", item.activities.join(" → "), "path"),
+        processCell("td", String(item.events.length), "count"),
+        processCell("td", String(item.errorCount), "count"),
+        processCell("td", ProcessLensCore.duration(item.duration), "count")
+      );
+      return row;
+    }));
+    renderProcessCaseDetail();
+  }
+
+  function renderProcessCaseDetail() {
+    const container = $("case-detail");
+    const item = state.activeCase;
+    if (!item) {
+      container.hidden = true;
+      container.replaceChildren();
+      return;
+    }
+    container.hidden = false;
+    container.replaceChildren(processCell("h3", `Случай ${item.id}`));
+    const timeline = document.createElement("div");
+    timeline.className = "timeline";
+    item.events.forEach(event => {
+      const row = document.createElement("div");
+      row.className = `timeline-row${event.status === "error" ? " error-row" : ""}`;
+      const time = event.time != null ? new Date(event.time).toLocaleTimeString("ru-RU") : `строка ${event.sourceLine}`;
+      row.append(
+        processCell("span", time),
+        processCell("span", event.activity, "path"),
+        processCell("span", event.status, "muted")
+      );
+      timeline.append(row);
+    });
+    container.append(timeline);
+  }
+
+  function downloadProcess(name, text, type) {
+    const blob = new Blob([text], { type });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function updateFrequency() {
+    if (!state.events.length) {
+      state.frequency = null;
+      renderFrequency();
+      return;
+    }
+    const scope = $("frequency-scope").value;
+    const merge = $("merge").checked;
+    const source = $("frequency-filtered").checked ? state.filtered : state.events;
+    state.frequency = analyzeFrequency(source, scope, merge);
+    renderFrequency();
+  }
+
+  function filteredFrequencyItems() {
+    const analysis = state.frequency;
+    const query = $("frequency-query").value.toLocaleLowerCase().trim();
+    if (!analysis) return [];
+    return analysis.items.filter(item => {
+      const matchesType = state.frequencyType === "all" || item.type === state.frequencyType;
+      const matchesQuery = !query || item.value.includes(query) || item.forms.some(form => form.value.includes(query));
+      return matchesType && matchesQuery;
+    });
+  }
+
+  function frequencyRow(item, max) {
+    const row = document.createElement("tr");
+    const object = processCell("td", "", "object");
+    const value = processCell("span", item.value);
+    if (item.type === "sign") {
+      const codePoint = item.value.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+      value.title = `Unicode: U+${codePoint}`;
+    }
+    object.append(value);
+    if ($("merge").checked && item.type === "word" && item.forms.length) {
+      const forms = processCell("span", item.forms.map(form => `${form.value} ×${form.count}`).join(", "), "forms");
+      object.append(forms);
+    }
+    const count = processCell("td", number.format(item.count), "count bar");
+    count.style.setProperty("--bar", `${item.count / max * 100}%`);
+    row.append(object, count);
+    return row;
+  }
+
+  function renderFrequency() {
+    const analysis = state.frequency;
+    const limit = $("frequency-limit").value === "all" ? Infinity : Number($("frequency-limit").value);
+    const all = filteredFrequencyItems();
+    const shown = all.slice(0, limit);
+    const total = analysis ? Object.values(analysis.totals).reduce((a, b) => a + b, 0) : 0;
+    $("frequency-summary").textContent = analysis
+      ? `Событий в источнике: ${number.format(analysis.sourceEvents)} · объектов: ${number.format(total)} · уникальных: ${number.format(analysis.uniqueTotal)} · после фильтра: ${number.format(all.length)} · показано: ${number.format(shown.length)}`
+      : "Сначала загрузите файл.";
+    const max = Math.max(1, ...shown.map(item => item.count));
+    $("frequency-body").replaceChildren(...shown.map(item => frequencyRow(item, max)));
+    const empty = $("frequency-empty");
+    empty.hidden = shown.length > 0;
+    empty.textContent = analysis?.sourceEvents
+      ? "Нет объектов, соответствующих фильтрам."
+      : "В выбранном источнике нет текста рассуждений.";
+  }
+
+  function setFrequencyType(type) {
+    state.frequencyType = type;
+    $("frequency-type").value = type;
+    document.querySelectorAll("[data-type]").forEach(button => {
+      button.classList.toggle("active", button.dataset.type === type);
+    });
+    renderFrequency();
+  }
+
+  function handleKeyboard(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (event.key === "Escape") {
+      if (state.activeTab !== "events") return;
+      resetFilters();
+      $("query").blur();
+      return;
+    }
+    const target = event.target;
+    const editing = target instanceof HTMLElement && (target.matches("input,select,textarea") || target.isContentEditable);
+    const key = { Slash: "/", KeyJ: "j", KeyK: "k" }[event.code] ?? event.key;
+    if (key === "/" && !editing) {
+      event.preventDefault();
+      switchTab("events");
+      $("query").focus();
+      $("query").select();
+      return;
+    }
+    if (editing || state.activeTab !== "events" || (key !== "j" && key !== "k")) return;
+    const rows = [...$("event-list").querySelectorAll(".event > summary")];
+    if (!rows.length) return;
+    event.preventDefault();
+    const current = rows.indexOf(document.activeElement);
+    const next = Math.min(Math.max(0, current + (key === "j" ? 1 : -1)), rows.length - 1);
+    rows[next].focus();
+  }
+
+  function bindEvents() {
+    $("theme").addEventListener("click", () => {
+      const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = theme;
+      try {
+        localStorage.setItem("trace-lens.theme", theme);
+      } catch {
+        // Local storage is optional on file pages.
+      }
+      syncTheme();
+    });
+    document.querySelectorAll(".tab").forEach(button => {
+      button.addEventListener("click", () => switchTab(button.dataset.tab));
+    });
+    $("more").addEventListener("click", () => {
+      state.shown += Number($("batch").value);
+      renderEvents();
+    });
+    $("event-list").addEventListener("click", event => {
+      const button = event.target.closest("[data-copy]");
+      if (button) copyEvent(button);
+    });
+
+    $("frequency-scope").addEventListener("change", updateFrequency);
+    $("merge").addEventListener("change", updateFrequency);
+    $("frequency-filtered").addEventListener("change", updateFrequency);
+    $("frequency-query").addEventListener("input", renderFrequency);
+    $("frequency-limit").addEventListener("change", renderFrequency);
+    $("frequency-type").addEventListener("change", () => setFrequencyType($("frequency-type").value));
+    document.querySelectorAll("[data-type]").forEach(button => {
+      button.addEventListener("click", () => setFrequencyType(button.dataset.type));
+    });
+
+    $("process-json").addEventListener("click", () => {
+      downloadProcess("trace-lens-process.json", JSON.stringify(state.processModel, null, 2) + "\n", "application/json;charset=utf-8");
+    });
+    $("process-markdown").addEventListener("click", () => {
+      downloadProcess("trace-lens-process.md", ProcessLensCore.markdown(state.processModel), "text/markdown;charset=utf-8");
+    });
+    $("process-mermaid").addEventListener("click", () => {
+      downloadProcess("trace-lens-process.mmd", ProcessLensCore.mermaid(state.processModel), "text/plain;charset=utf-8");
+    });
+    $("variant-query").addEventListener("input", renderProcessVariants);
+    $("case-query").addEventListener("input", () => {
+      state.activeCase = null;
+      state.activeVariant = null;
+      renderProcessCases();
+    });
+
+    ["query", "category", "turn", "tool", "errors-only", "repeats-only"].forEach(id => {
+      $(id).addEventListener(id === "query" ? "input" : "change", refreshEvents);
+    });
+    $("batch").addEventListener("change", () => {
+      state.shown = Number($("batch").value);
+      try {
+        localStorage.setItem("trace-lens.batch", $("batch").value);
+      } catch {
+        // A blocked preference store must not prevent filtering the trace.
+      }
+      renderEvents();
+    });
+    $("reset").addEventListener("click", () => resetFilters());
+    $("jump").addEventListener("click", jumpToLine);
+    $("line").addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        jumpToLine();
+      }
+    });
+    $("file").addEventListener("change", event => {
+      const input = event.target;
+      const file = input.files[0];
+      input.value = "";
+      loadFile(file);
+    });
+    const drop = $("drop");
+    ["dragover", "drop"].forEach(type => {
+      drop.addEventListener(type, event => {
+        event.preventDefault();
+        drop.classList.toggle("drag", type === "dragover");
+        if (type === "drop") loadFile(event.dataTransfer.files[0]);
+      });
+    });
+    drop.addEventListener("dragleave", event => {
+      if (!event.relatedTarget || !drop.contains(event.relatedTarget)) {
+        drop.classList.remove("drag");
+      }
+    });
+    document.addEventListener("dragover", event => event.preventDefault());
+    document.addEventListener("drop", event => {
+      if (!drop.contains(event.target)) {
+        event.preventDefault();
+        drop.classList.remove("drag");
+      }
+    });
+    document.addEventListener("keydown", handleKeyboard);
+  }
+
+  function restorePreferences() {
+    try {
+      const batch = localStorage.getItem("trace-lens.batch");
+      if (["50", "100", "200"].includes(batch)) $("batch").value = batch;
+    } catch {
+      // Defaults remain usable when preferences are unavailable.
+    }
+    state.shown = Number($("batch").value);
+    syncTheme();
+  }
+
+  bindEvents();
+  restorePreferences();
 })();
 </script>
 </body>
